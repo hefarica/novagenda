@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createTempDataDir } from '../helpers/env.mjs';
-import { validateIntent } from '../../lib/agent/schema.mjs';
-import { parseDateHint, deriveTaskTitle, parseTimeRange } from '../../lib/agent/context.mjs';
-import { assessToolResult } from '../../lib/agent/rea.mjs';
 
 createTempDataDir('agenda-rea-agenda-');
 const { parseLocalIntent } = await import('../../lib/agent/fallback.mjs');
+const { validateIntent } = await import('../../lib/agent/schema.mjs');
+const { parseDateHint, deriveTaskTitle, parseTimeRange } = await import('../../lib/agent/context.mjs');
+const { assessToolResult } = await import('../../lib/agent/rea.mjs');
 
 const TEXT = 'Programar como tarea llamar a Doña Benigna para Proyecto Terranova con plazo máximo del martes 3';
 const TODAY = '2026-10-31';
