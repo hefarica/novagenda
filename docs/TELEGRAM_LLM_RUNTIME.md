@@ -74,10 +74,10 @@ Reinicie ese mismo proceso para cargar un cambio de entorno. Use Integraciones �
 | Modo | Efecto |
 | --- | --- |
 | `off` | Conserva el flujo anterior de interpretación, incluyendo `multi_agent` si está activado. |
-| `shadow` | Conserva el flujo anterior y comprueba el contrato de entrada sin ejecutar el runtime ni llamar a otro modelo. No persiste el diagnóstico (ver R2). |
+| `shadow` | Conserva el flujo anterior y comprueba el contrato de entrada sin ejecutar el runtime ni llamar a otro modelo. Deja un diagnóstico acotado y consultable en `shadowLog` (R2 corregido). |
 | `on` | El runtime recibe el lenguaje libre antes de las respuestas por expresiones y antes de `TeamOrchestrator`. Las herramientas y confirmaciones conservan los servicios existentes. |
 
-El `shadow` de esta entrega **solo comprueba el contrato de entrada**: no ejecuta el runtime, no llama a otro modelo y no compara decisiones. Tampoco deja un diagnóstico consultable: `runShadow` apila en `shadowLog` únicamente cuando recibe una función `compare`, y este runtime no la pasa, de modo que `shadowLog()` queda vacío tras un turno en `shadow` (hallazgo R2). Las comparaciones de comportamiento se ejecutan con un proveedor local simulado en las pruebas. Esto no sustituye la validación del proveedor real antes del despliegue operativo.
+El `shadow` de esta entrega **solo comprueba el contrato de entrada**: no ejecuta el runtime, no llama a otro modelo y no compara decisiones. `runShadow` deja ahora una entrada acotada en `shadowLog` aunque no reciba `compare`, con tipos y primitivos cortos, sin persistir en el store y sin efectos (R2 corregido). Las comparaciones de comportamiento se ejecutan con un proveedor local simulado en las pruebas. Esto no sustituye la validación del proveedor real antes del despliegue operativo.
 
 ## Confirmaciones, memoria y parada
 
@@ -99,19 +99,19 @@ El plazo absoluto comienza al recibir `handleAgentChat`, incluyendo espera en co
 - Los trabajos de fondo y agentes que ya existen en NOVAGENDA se conservan. Este parche no añade una cola duradera al flujo entrante de Telegram ni garantiza que un lote de miles de elementos se complete dentro de un turno.
 - No modifica el enrolamiento de Telegram, la separación de `from.id` y `chat.id` ni las listas de acceso. La configuración de acceso de la instalación sigue siendo aplicable.
 - Usa las notas de voz que la entrada actual ya transcribe. No añade extracción de imágenes/PDF de Telegram ni modifica el carril de voz en tiempo real.
-- El serializador de turnos, la interceptación de «PARA» y el plazo absoluto envuelven `handleAgentChat`, así que se aplican **también con la feature `off`**: el canal cambia de comportamiento aunque `agent_runtime` esté apagada. No hay watchdog de cola; un turno en cola puede vencer (`AGENT_DEADLINE`) antes de ejecutarse (hallazgo R4).
+- El serializador de turnos, la interceptación de «PARA» y el plazo absoluto se aplican **solo con la feature `on`**; con `off` se conserva el flujo anterior (R4 corregido). No hay watchdog de cola: un turno en cola puede vencer (`AGENT_DEADLINE`) antes de ejecutarse; el deadline ya incluye la espera y se informa como vencido.
 - La verificación necesita el árbol completo: `.dockerignore` excluye `tests/` y varias sondas de `scripts/` importan `tests/helpers/env.mjs`, por lo que `npm test` no completa dentro de la imagen. Ejecute los gates en el checkout del host (hallazgo R3).
 
 ## Hallazgos conocidos de la revisión independiente
 
-R1 quedó corregido; R2–R4 condicionan la activación operativa.
+R1, R2 y R4 quedaron corregidos; R3 es una limitación del entorno de contenedor, no del runtime.
 
 | ID | Severidad | Hallazgo | Efecto | Condición antes de `on` |
 | --- | --- | --- | --- | --- |
 | R1 | resuelto | El runtime exige ahora `evidenceText` literal del usuario para toda acción mutadora; las observaciones, resultados y suposiciones no son evidencia. La mutación sin cita se rechaza antes de llegar al escritor. | El modelo no puede crear una tarea desde una observación de herramienta. | Validar con el proveedor real y conservar los tests de evidencia. |
-| R2 | baja | `shadow` no registra `shadowLog`: `runShadow` solo apila la entrada cuando recibe `compare` y el runtime no lo pasa. | El diagnóstico anunciado no queda consultable; no afecta a `off`/`on`. | No usar `shadow` como evidencia de comportamiento. |
+| R2 | resuelto | `runShadow` registra un diagnóstico acotado en `shadowLog` aunque no reciba `compare`; no persiste en el store ni ejecuta efectos. | El modo `shadow` deja evidencia consultable de la entrada. | No usar `shadow` como evidencia de comportamiento semántico. |
 | R3 | baja | `.dockerignore` excluye `tests/` y las sondas de `scripts/probe-*.mjs` y `scripts/verify-studio-sandbox.mjs` importan `tests/helpers/env.mjs`. | `npm test` no puede completar dentro de la imagen; los gates se ejecutan en el checkout del host. | Verificar en el host, no dentro del contenedor. |
-| R4 | media | El serializador de turnos, la interceptación de «PARA» y el plazo absoluto envuelven `handleAgentChat` y se aplican también con la feature `off`; no hay watchdog de cola. | Cambio de comportamiento del canal aun con la feature apagada; un turno en cola puede vencer antes de ejecutarse. | Aceptar el cambio de comportamiento del canal o aislarlo detrás del flag antes de operar. |
+| R4 | resuelto | El serializador, «PARA» y el deadline solo envuelven `handleAgentChat` con `agent_runtime=on`; con `off` se conserva el flujo previo. | El canal no cambia de comportamiento con la feature apagada. | La cola sigue sin watchdog; un turno puede vencer si espera demasiado. |
 
 ## Verificación
 

@@ -37,6 +37,15 @@ check('todas off por defecto', features.every((feature) => feature.mode === 'off
 
 await registry.setMode('lingo', 'shadow', { by: 'selfcheck' });
 check('setMode shadow persiste', registry.getMode('lingo', store.get()) === 'shadow', registry.getMode('lingo', store.get()));
+const shadowBefore = registry.shadowLog().length;
+const shadowRun = await registry.runShadow('lingo', async () => ({ probe: true, count: 1 }));
+check(
+  'shadow registra diagnóstico sin compare',
+  registry.shadowLog().length === shadowBefore + 1
+    && shadowRun.effects === false
+    && registry.shadowLog().at(-1)?.result?.fields?.probe === 'true',
+  JSON.stringify(registry.shadowLog().at(-1))
+);
 const ledger = (store.get().office?.ledger || []).map((entry) => entry.action);
 check('cambio auditado feature.change', ledger.includes('feature.change'), ledger.slice(-4).join(','));
 
