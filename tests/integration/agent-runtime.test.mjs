@@ -9,6 +9,7 @@ import { createTempDataDir, importLib, startMockServer, clone } from '../helpers
 
 createTempDataDir('agenda-agent-runtime-');
 process.env.FEATURE_AGENT_RUNTIME = 'on';
+process.env.STUDIO_WORKER = 'off';
 
 const { store } = await importLib('lib/store.mjs');
 const { updateLlmConfig } = await importLib('lib/llm/config.mjs');
@@ -44,7 +45,7 @@ test.before(async () => {
     provider: 'openai',
     baseUrl: `${mock.url}/v1`,
     model,
-    apiKey: 'sk-local-runtime-test-no-real-key',
+    apiKey: 'sk-test-runtime',
     enabled: true,
     killSwitch: false,
     ollamaEnabled: false,
@@ -56,6 +57,7 @@ test.before(async () => {
 
 test.beforeEach(async () => {
   process.env.FEATURE_AGENT_RUNTIME = 'on';
+  process.env.FEATURE_MULTI_AGENT = 'off';
   requests.length = 0;
   decisions.length = 0;
   await store.mutate((data) => {
@@ -73,6 +75,8 @@ test.after(async () => {
   await store.flush();
   await mock.close();
   delete process.env.FEATURE_AGENT_RUNTIME;
+  delete process.env.FEATURE_MULTI_AGENT;
+  delete process.env.STUDIO_WORKER;
 });
 
 function turn(text, userId = 'runtime-test') {
@@ -327,7 +331,85 @@ test('una hora corta completa la cita con la fecha del usuario en el turno previ
 test('feature apagada conserva HOY y no consulta al proveedor', async () => {
   process.env.FEATURE_AGENT_RUNTIME = 'off';
   const response = await turn('HOY', 'legacy');
-  assert.match(response.reply, /AGENDA COPILOT/);
+  assert.match(response.reply, /NOVAGENDA/);
   assert.equal(response.fallback, true);
   assert.equal(requests.length, 0);
+});
+
+test('runtime encendido conserva el LLM aunque multi_agent esté encendido', async () => {
+  process.env.FEATURE_MULTI_AGENT = 'on';
+  decisions.push((payload) => {
+    assertRuntimeRequest(payload);
+    return { type: 'call', action: 'crear_tarea', args: { title: 'Preparar ensayo' } };
+  });
+  decisions.push({ type: 'answer', reply: 'Creé la tarea preparar ensayo.' });
+  const response = await turn('Necesito una tarea llamada preparar ensayo.', 'runtime-precedence');
+  assert.equal(response.provider, 'openai');
+  assert.equal(response.source, 'llm');
+  assert.equal(response.fallback, false);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(store.get().tasks.map((task) => task.title), ['Preparar ensayo']);
+  assert.equal(response.actions.filter((action) => action.type === 'create_task').length, 1);
+});
+
+test('apagar el runtime durante la respuesta del modelo detiene las escrituras y guarda el estado', async () => {
+  const userId = 'pause-inflight';
+  const text = 'Crea la tarea preparar ensayo.';
+  decisions.push((payload) => {
+    assertRuntimeRequest(payload);
+    process.env.FEATURE_AGENT_RUNTIME = 'off';
+    return { type: 'call', action: 'crear_tarea', args: { title: 'Preparar ensayo' } };
+  });
+  const response = await turn(text, userId);
+  assert.equal(response.errorCode, 'AGENT_RUNTIME_PAUSED');
+  assert.equal(response.meta?.agentRuntime?.status, 'paused');
+  assert.equal(requests.length, 1, 'Después de apagarlo no debe pedir otra decisión.');
+  assert.equal(store.get().tasks.length, 0, 'La decisión recibida tras apagarlo no debe ejecutarse.');
+  assert.equal(store.get().agenda.length, 0);
+  assert.deepEqual(response.actions, []);
+  const pending = readConversation(conversationKey('telegram', userId)).pending;
+  assert.equal(pending?.runtime?.originalText, text);
+  assert.equal(pending?.runtime?.steps, 0);
+  assert.deepEqual(pending?.runtime?.actions, []);
+});
+
+test('corregir un pendiente con «hasta las 11» conserva el inicio y vuelve a pedir confirmación', async () => {
+  const userId = 'correct-end-time';
+  const event = fixtureEvent('AG-8601', '2030-04-08T14:00:00Z', 'Comité de cosecha');
+  await store.mutate((data) => { data.agenda = [event]; });
+  const before = clone(store.get().agenda);
+  decisions.push({ type: 'call', action: 'mover_cita', args: { id: event.id, time: '10:00' } });
+  const first = await turn('Mueve AG-8601 a las 10:00.', userId);
+  assert.equal(first.pending?.type, 'confirm');
+  assert.deepEqual(store.get().agenda, before);
+
+  decisions.push((payload) => {
+    assertRuntimeRequest(payload);
+    const contents = payload.messages.map((message) => message.content).join('\n');
+    assert.match(contents, /AG-8601/);
+    assert.match(contents, /hasta las 11 am/);
+    return { type: 'call', action: 'mover_cita', args: { id: event.id, endTime: '11:00' } };
+  });
+  const corrected = await turn('Es hasta las 11 am.', userId);
+  assert.equal(corrected.pending?.type, 'confirm');
+  assert.equal(corrected.pending?.action, 'mover_cita');
+  assert.deepEqual(store.get().agenda, before, 'La corrección aún necesita confirmación.');
+  const pending = readConversation(conversationKey('telegram', userId)).pending;
+  assert.equal(pending.args.endTime, '11:00');
+  assert.equal(pending.args.time, undefined, 'Hasta define el fin; no cambia el inicio.');
+  assert.ok(pending.runtime);
+
+  decisions.push((payload) => {
+    const observed = observations(payload).map((message) => message.content).join('\n');
+    assert.match(observed, /mover_cita/);
+    assert.equal(Date.parse(store.get().agenda[0].start), Date.parse(event.start));
+    assert.equal(Date.parse(store.get().agenda[0].end), Date.parse('2030-04-08T11:00:00-05:00'));
+    return { type: 'answer', reply: 'La cita conserva su inicio y termina a las 11:00.' };
+  });
+  const confirmed = await turn('sí', userId);
+  assert.equal(confirmed.pending, null, confirmed.reply);
+  assert.equal(Date.parse(store.get().agenda[0].start), Date.parse(event.start));
+  assert.equal(Date.parse(store.get().agenda[0].end), Date.parse('2030-04-08T11:00:00-05:00'));
+  assert.equal(confirmed.actions.filter((action) => action.type === 'move').length, 1);
+  assert.equal(requests.length, 3);
 });

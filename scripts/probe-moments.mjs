@@ -1,5 +1,10 @@
 /* Prueba determinista de Momentos (resumen semanal). */
-import { weeklyMoments, momentsText } from '../lib/moments/index.mjs';
+import { rmSync } from 'node:fs';
+import { createTempDataDir } from '../tests/helpers/env.mjs';
+
+const tempDataDir = createTempDataDir('agenda-probe-moments-');
+process.once('exit', () => rmSync(tempDataDir, { recursive: true, force: true }));
+const { weeklyMoments, momentsText } = await import('../lib/moments/index.mjs');
 
 const now = new Date('2026-10-28T12:00:00.000Z');
 const iso = (hours) => new Date(now.getTime() + hours * 3_600_000).toISOString();

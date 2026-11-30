@@ -29,6 +29,9 @@ node start.mjs            # elige puerto libre (3000 o siguiente) y abre el nave
 - **Agente LLM opcional**: API OpenAI-compatible (OpenAI, DeepSeek, …) u Ollama local; sin clave, la app
   funciona igual con el parser determinista. Herramientas de agenda con guardarraíles, confirmación de
   acciones destructivas, memoria por canal/usuario, presupuesto y kill-switch.
+- **Conversación LLM con herramientas**: `agent_runtime` permite interpretar seguimientos, conservar
+  aclaraciones y ejecutar varios pasos observando sus resultados. Apagado por defecto; configuración,
+  ejemplos y límites en [Telegram y agente conversacional](docs/TELEGRAM_LLM_RUNTIME.md).
 - **Canales**: simulador local, Telegram (long-polling/webhook), WhatsApp Cloud API (HMAC), correo Gmail
   (entrada/salida) y webhook genérico. Idempotencia por `message.id`/`update_id`.
 - **Workflows y señales**: brief, mediodía, cierre, semanal, recordatorios, reconciliación Google, resumen
@@ -46,7 +49,7 @@ node start.mjs            # elige puerto libre (3000 o siguiente) y abre el nave
   anti-repetición, redacción «como yo» y grafo de personas multicorreo con confianza.
 - **Avisos inteligentes**: detección de vencidas/huecos/foco/aprobaciones, priorización, anti-spam con
   cooldown, silencio nocturno, límites por hora/día y feed con descartes.
-- **Features con flags (Wave 0)**: 12 capacidades con estados `off/shadow/on`, pausa individual/global,
+- **Features con flags (Wave 0)**: capacidades con estados `off/shadow/on`, pausa individual/global,
   kill switch por entorno y auditoría `feature.change`; `/api/features` y resumen en `/api/health`.
 - **Lingo (léxico único)**: términos canónicos con variantes, aprendizaje por correcciones y promoción
   automática a las 3, integrado en redacción, títulos, nombres de archivo y herramientas del agente.

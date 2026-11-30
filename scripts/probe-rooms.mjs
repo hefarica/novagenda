@@ -1,8 +1,13 @@
 /* Prueba determinista de salas y reservas. */
-import {
+import { rmSync } from 'node:fs';
+import { createTempDataDir } from '../tests/helpers/env.mjs';
+
+const tempDataDir = createTempDataDir('agenda-probe-rooms-');
+process.once('exit', () => rmSync(tempDataDir, { recursive: true, force: true }));
+const {
   availability, cancelReservation, createReservation, createRoom, deleteRoom,
   listRooms, roomsStats, updateReservation, updateRoom
-} from '../lib/rooms/store.mjs';
+} = await import('../lib/rooms/store.mjs');
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push([name, ok]); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`); };

@@ -1,5 +1,10 @@
 /* Prueba determinista de visibilidad de módulos. */
-import { listModules, setModule, MODULE_KEYS } from '../lib/settings/modules.mjs';
+import { rmSync } from 'node:fs';
+import { createTempDataDir } from '../tests/helpers/env.mjs';
+
+const tempDataDir = createTempDataDir('agenda-probe-module-visibility-');
+process.once('exit', () => rmSync(tempDataDir, { recursive: true, force: true }));
+const { listModules, setModule, MODULE_KEYS } = await import('../lib/settings/modules.mjs');
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push([name, ok]); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`); };

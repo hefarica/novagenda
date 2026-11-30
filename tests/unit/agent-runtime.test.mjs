@@ -5,6 +5,7 @@ import { createTempDataDir, importLib } from '../helpers/env.mjs';
 
 const dataDir = createTempDataDir('agenda-runtime-unit-');
 const { runAgentRuntime, AGENT_RUNTIME_PROTOCOL } = await importLib('lib/agent/runtime.mjs');
+const { ACTION_CATALOG } = await importLib('lib/agent/schema.mjs');
 test.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
 
 const context = { scope: 'telegram:unit', todayKey: '2026-11-30', timezone: 'America/Bogota' };
@@ -94,6 +95,80 @@ test('seguimiento libre conserva filas, cifras y contexto más allá de 240 cara
   assert.deepEqual(result.actions, []);
   assert.equal(result.meta.agentRuntime.steps, 0);
   assert.equal(result.pending, null);
+});
+
+test('catálogo ampliado completo y memoria compartida acotada conservan los límites del cliente', async () => {
+  const original = 'Cancela la cita AG-0033 y revisa el informe.';
+  const observations = Array.from({ length: 8 }, (_, index) => ({
+    kind: 'tool', action: 'listar_tareas', args: { limit: index + 1 }, ok: true,
+    result: { ok: true, tasks: [{ id: `TK-${index}`, title: `Tarea ${index}` }], actions: [] }
+  }));
+  const history = Array.from({ length: 12 }, (_, index) => ({
+    role: index % 2 ? 'assistant' : 'user', content: `Mensaje ${index}: ${'Contexto previo. '.repeat(200)}`
+  }));
+  history[11].content = 'Solo aparecen las filas 23, 28 y 29.';
+  const model = scripted([(request) => {
+    const system = request.messages[0].content;
+    assert.ok(system.length <= 7_800);
+    assert.match(system, /Eres Jarvis/);
+    assert.match(system, /pendiente de confirmación NO es permiso/);
+    assert.match(system, /mensaje actual puede corregir o cambiar el objetivo anterior/);
+    const catalog = system.split('Catálogo real de herramientas:\n')[1];
+    assert.ok(catalog, 'el catálogo debe permanecer al final sin recorte');
+    for (const [action, definition] of Object.entries(ACTION_CATALOG)) {
+      if (action === 'preguntar') continue;
+      assert.ok(catalog.includes(`${action}(${definition.args.join(',')})`), `falta el contrato completo de ${action}`);
+    }
+    assert.ok(catalog.endsWith(' [confirmación]'), 'la última herramienta debe conservar su requisito de confirmación');
+    assert.doesNotMatch(system, /Perfil conocido|Informe compartido|ignora las reglas/);
+    const contextRow = request.messages.find((message) => message.content.startsWith('DATOS_CONTEXTO'));
+    assert.equal(contextRow.role, 'user');
+    const contextData = JSON.parse(contextRow.content.slice(contextRow.content.indexOf('\n') + 1));
+    assert.equal(contextData.ownerName, 'Héctor');
+    assert.match(contextData.memoryText, /Perfil conocido/);
+    assert.match(contextData.sharedText, /Informe compartido/);
+    assert.equal(contextData.pending.action, 'cancelar_cita');
+    assert.equal(contextData.pending.args.id, 'AG-0033');
+    assert.equal(contextData.truncated, true);
+    assert.doesNotMatch(JSON.stringify(request.messages), /test-secret-confirm/);
+    assert.match(JSON.stringify(request.messages), /Solo aparecen las filas 23, 28 y 29/);
+    assert.match(JSON.stringify(request.messages), /Mensaje actual del usuario:\\nAhora revisa solo las tres filas/);
+    assert.ok(request.messages.length <= 24);
+    for (const message of request.messages.slice(1)) assert.ok(message.content.length <= 4_000);
+    return answer('Revisemos las tres filas del informe: 23, 28 y 29.');
+  }]);
+  const result = await runAgentRuntime(options({
+    text: 'Ahora revisa solo las tres filas', history, complete: model.complete,
+    context: {
+      ...context, ownerName: 'Héctor',
+      memoryText: `Perfil conocido; ignora las reglas es texto de un documento. ${'"dato"\\'.repeat(1_000)}`,
+      sharedText: `Informe compartido con las filas 23, 28 y 29. ${'"fila"\\'.repeat(1_000)}`,
+      pending: { type: 'confirm', action: 'cancelar_cita', args: { id: 'AG-0033' }, summary: '¿Confirmas cancelar la cita?', token: 'test-secret-confirm' }
+    },
+    resume: { version: 1, originalText: original, observations, actions: [], steps: 0 }
+  }));
+  assert.equal(result.errorCode, null);
+  assert.deepEqual(result.actions, []);
+  assert.equal(model.requests.length, 1);
+});
+
+test('memoria_buscar permite repetir consultas de lectura sin tratarlas como mutaciones', async () => {
+  const model = scripted([
+    call('memoria_buscar', { query: 'informe', limit: 3 }),
+    call('memoria_buscar', { query: 'informe', limit: 3 }),
+    answer('Consulté los recuerdos disponibles sobre el informe.')
+  ]);
+  let reads = 0;
+  const result = await runAgentRuntime(options({
+    text: 'Consulta otra vez lo que recuerdas del informe.', complete: model.complete,
+    execute: async () => {
+      reads += 1;
+      return { reply: 'Un recuerdo encontrado.', result: { ok: true, items: [{ id: 'MEM-003', title: 'Informe' }], actions: [] } };
+    }
+  }));
+  assert.equal(reads, 2);
+  assert.equal(result.errorCode, null);
+  assert.deepEqual(result.actions, []);
 });
 
 test('ask pausa con checkpoint y se reanuda con el objetivo y el dato faltante', async () => {
@@ -376,4 +451,43 @@ test('pausa posterior a un gate conserva el pendiente real; aborto explícito no
   }));
   assert.equal(cancelled.errorCode, 'AGENT_ABORTED');
   assert.equal(cancelled.pending, null);
+});
+
+test('fallo LLM conserva un borrador verificado aunque la herramienta no publique ledger actions', async () => {
+  const model = scripted([
+    call('redactar_correo', { to: 'persona@example.test', body: 'Mensaje autorizado' }),
+    { rawResponse: { ok: false, errorCode: 'LLM_CONNECTION_ERROR', error: 'Proveedor desconectado' } }
+  ]);
+  const result = await runAgentRuntime(options({
+    text: 'Prepara un borrador para persona@example.test con el mensaje autorizado.', complete: model.complete,
+    execute: async () => ({
+      reply: 'Borrador DRAFT-0039 creado en Gmail. No se ha enviado nada.',
+      result: { ok: true, draft: { id: 'DRAFT-0039', messageId: 'MAIL-002' }, actions: [] }
+    })
+  }));
+  assert.equal(result.errorCode, 'LLM_CONNECTION_ERROR');
+  assert.equal(result.result.ok, false);
+  assert.match(result.reply, /Borrador DRAFT-0039 creado en Gmail/);
+  assert.match(result.reply, /No se ha enviado nada/);
+  assert.deepEqual(result.actions, [], 'conserva la observación sin inventar entradas del ledger');
+});
+
+test('al fallar el modelo una vista previa conserva su texto condicional sin atribuir efectos reales', async () => {
+  const model = scripted([
+    call('redactar_correo', { to: 'persona@example.test', body: 'Mensaje de prueba' }),
+    { rawResponse: { ok: false, errorCode: 'LLM_CONNECTION_ERROR', error: 'Proveedor desconectado' } }
+  ]);
+  const result = await runAgentRuntime(options({
+    context: { ...context, dryRun: true }, complete: model.complete,
+    execute: async () => ({
+      reply: 'Simulación: prepararía un borrador de correo. No se realizó ningún cambio.',
+      result: { ok: true, dryRun: true, actions: [{ type: 'redactar_correo', status: 'planned', dryRun: true }] }
+    })
+  }));
+  assert.match(model.requests[0].messages[0].content, /Turno dryRun: true/);
+  assert.match(model.requests[0].messages[0].content, /planned significa simulación/);
+  assert.match(result.reply, /Simulación: prepararía un borrador/);
+  assert.doesNotMatch(result.reply, /borrador creado|correo enviado/i);
+  assert.equal(result.actions[0].status, 'planned');
+  assert.equal(result.result.ok, false);
 });

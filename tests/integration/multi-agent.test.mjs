@@ -7,7 +7,7 @@ const app = await startTestApp();
 
 test.after(async () => { await app.close(); });
 
-const EXAMPLE = 'Programar como tarea llamar a Doña Benigna para Proyecto Terranova con plazo máximo del martes 3';
+const EXAMPLE = 'Programar como tarea llamar a Doña Benigna para Proyecto Terranova con plazo máximo del martes 3 de noviembre de 2026';
 
 async function setMode(mode) {
   const res = await api(app.base, 'POST', '/api/features/multi_agent', { mode });

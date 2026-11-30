@@ -236,3 +236,73 @@ test('la aclaración «A las 10:30.» conserva minutos y no autoriza 10:00', () 
     assert.equal(wrong.code, 'UNSUPPORTED_TIME', text);
   }
 });
+
+test('el modo inferido conserva rangos y delegaciones de upstream', () => {
+  const endOnly = validateIntent(call('mover_cita', { id: 'AG-0004', endTime: '23:00' }), {
+    ...context, text: 'AG-0004 es hasta las 11 pm'
+  });
+  assert.equal(endOnly.action, 'mover_cita');
+  assert.equal(endOnly.args.endTime, '23:00');
+  assert.equal(endOnly.args.time, undefined);
+  const legacy = validateIntent(call('delegar_agente', { agent: 'Documental' }), {
+    ...context, text: 'Prepara el informe para mañana'
+  });
+  assert.equal(legacy.args.deadline, '2026-11-30');
+  assert.equal(legacy.args.brief, 'Prepara el informe para mañana');
+  const step = validateIntent(call('delegar_agente', { agent: 'Documental' }), {
+    ...context, text: 'Prepara el informe para mañana', inferFromText: false
+  });
+  assert.equal(step.action, 'preguntar', 'Un paso sin brief no debe delegar toda la orden compuesta.');
+});
+
+test('deadline y dueDate de delegaciones necesitan la fecha realmente indicada', () => {
+  for (const field of ['deadline', 'dueDate']) {
+    const args = { agent: 'Documental', brief: 'Preparar informe', [field]: '2026-11-30' };
+    const accepted = validateRuntimeDecision(call('delegar_agente', args), { text: 'Delega preparar el informe para mañana' }, context);
+    assert.equal(accepted.intent.action, 'delegar_agente', field);
+    assert.equal(accepted.intent.args[field], '2026-11-30', field);
+    const invented = validateRuntimeDecision(call('delegar_agente', { ...args, [field]: '2026-12-05' }), { text: 'Delega preparar el informe para mañana' }, context);
+    assert.equal(invented.code, 'UNSUPPORTED_DATE', field);
+    assert.equal(invented.intent.partialArgs[field], undefined, field);
+    const absent = validateRuntimeDecision(call('delegar_agente', args), { text: 'Delega preparar el informe' }, context);
+    assert.equal(absent.code, 'UNSUPPORTED_DATE', field);
+  }
+});
+
+test('el runtime conserva un rango explícito y diferencia fin de inicio', () => {
+  const text = 'Mueve AG-0004 de 05:30 pm hasta las 11 pm';
+  const range = validateRuntimeDecision(call('mover_cita', { id: 'AG-0004', time: '17:30', endTime: '23:00' }), { text }, context);
+  assert.equal(range.intent.action, 'mover_cita');
+  assert.deepEqual(range.intent.args, { id: 'AG-0004', time: '17:30', endTime: '23:00' });
+  const onlyEnd = validateRuntimeDecision(call('mover_cita', { id: 'AG-0004', endTime: '23:00' }), { text: 'AG-0004 es hasta las 11 pm' }, context);
+  assert.equal(onlyEnd.intent.action, 'mover_cita');
+  assert.equal(onlyEnd.intent.args.time, undefined);
+  const wrongStart = validateRuntimeDecision(call('mover_cita', { id: 'AG-0004', time: '23:00' }), { text: 'AG-0004 es hasta las 11 pm' }, context);
+  assert.equal(wrongStart.code, 'UNSUPPORTED_TIME');
+  const wrongEnd = validateRuntimeDecision(call('mover_cita', { id: 'AG-0004', endTime: '17:30' }), { text }, context);
+  assert.equal(wrongEnd.code, 'UNSUPPORTED_TIME');
+});
+
+test('start y end ISO verifican fecha y hora locales en vez de eludir la evidencia', () => {
+  const args = { id: 'AG-0004', start: '2026-11-30T15:00:00Z', end: '2026-11-30T17:00:00Z' };
+  const input = { text: 'Mueve AG-0004 mañana de 10:00 a 12:00' };
+  const accepted = validateRuntimeDecision(call('mover_cita', args), input, context);
+  assert.equal(accepted.intent.action, 'mover_cita');
+  assert.deepEqual(accepted.intent.args, args);
+  const wrongDate = validateRuntimeDecision(call('mover_cita', { ...args, start: '2026-12-01T15:00:00Z' }), input, context);
+  assert.equal(wrongDate.code, 'UNSUPPORTED_DATE');
+  const wrongTime = validateRuntimeDecision(call('mover_cita', { ...args, end: '2026-11-30T18:00:00Z' }), input, context);
+  assert.equal(wrongTime.code, 'UNSUPPORTED_TIME');
+  const noDate = validateRuntimeDecision(call('mover_cita', args), { text: 'Mueve AG-0004 de 10:00 a 12:00' }, context);
+  assert.equal(noDate.code, 'UNSUPPORTED_DATE');
+});
+
+test('ISO explícito del usuario se acepta y un ISO inválido o sin zona se rechaza', () => {
+  const start = '2026-12-01T03:30:00Z';
+  const literal = validateRuntimeDecision(call('mover_cita', { id: 'AG-0004', start }), { text: `Mueve AG-0004 a ${start}` }, context);
+  assert.equal(literal.intent.action, 'mover_cita');
+  for (const invalid of ['2026-02-30T10:00:00Z', '2026-11-30T10:00:00', 'mañana a las diez']) {
+    const rejected = validateRuntimeDecision(call('mover_cita', { id: 'AG-0004', start: invalid }), { text: 'Mueve AG-0004 mañana a las 10' }, context);
+    assert.equal(rejected.code, 'INVALID_TOOL_ARGUMENTS', invalid);
+  }
+});

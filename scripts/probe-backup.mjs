@@ -1,5 +1,10 @@
 /* Prueba determinista de la copia de seguridad. */
-import { buildOfficeExport } from '../lib/admin/export.mjs';
+import { rmSync } from 'node:fs';
+import { createTempDataDir } from '../tests/helpers/env.mjs';
+
+const tempDataDir = createTempDataDir('agenda-probe-backup-');
+process.once('exit', () => rmSync(tempDataDir, { recursive: true, force: true }));
+const { buildOfficeExport } = await import('../lib/admin/export.mjs');
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push([name, ok]); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`); };

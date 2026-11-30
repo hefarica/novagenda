@@ -1,8 +1,13 @@
 /* Prueba determinista de tipos de aprobación y solicitudes. */
-import {
+import { rmSync } from 'node:fs';
+import { createTempDataDir } from '../tests/helpers/env.mjs';
+
+const tempDataDir = createTempDataDir('agenda-probe-approval-types-');
+process.once('exit', () => rmSync(tempDataDir, { recursive: true, force: true }));
+const {
   approvalsStats, createRequest, createType, decideRequest, deleteType, listRequests, listTypes,
   updateType
-} from '../lib/approvals/store.mjs';
+} = await import('../lib/approvals/store.mjs');
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push([name, ok]); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`); };
