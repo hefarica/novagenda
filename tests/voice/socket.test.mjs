@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { encodeFrame, decodeFrames, websocketAccept } from '../../lib/voice/socket.mjs';
-import { pcm16ToWav } from '../../lib/voice/audio.mjs';
+import { createTempDataDir } from '../helpers/env.mjs';
+
+createTempDataDir('agenda-voice-socket-');
+const { encodeFrame, decodeFrames, websocketAccept } = await import('../../lib/voice/socket.mjs');
+const { pcm16ToWav } = await import('../../lib/voice/audio.mjs');
 
 test('websocket: accept RFC 6455 conocido', () => {
   assert.equal(websocketAccept('dGhlIHNhbXBsZSBub25jZQ=='), 's3pPLMBiTxaQ9kYGzzhZRbK+xOo=');
