@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 150" width="720" height="150" role="img" aria-labelledby="ngAnimTitle">
+  <title id="ngAnimTitle">NOVAGENDA</title>
+  <defs>
+    <linearGradient id="ngAnimNeon" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512">
+      <stop offset="0" stop-color="#7DEBFF"/>
+      <stop offset=".48" stop-color="#42D9FF"/>
+      <stop offset="1" stop-color="#1F6FF3"/>
+    </linearGradient>
+    <linearGradient id="ngAnimStar" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512">
+      <stop offset="0" stop-color="#F4FCFF"/>
+      <stop offset=".4" stop-color="#9CEEFF"/>
+      <stop offset="1" stop-color="#2F9DFF"/>
+    </linearGradient>
+    <radialGradient id="ngAnimHalo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#42D9FF" stop-opacity=".6"/>
+      <stop offset=".6" stop-color="#1F6FF3" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#1F6FF3" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="ngAnimGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .ng-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ngDraw 1.7s cubic-bezier(.2,.75,.25,1) forwards; }
+      .ng-halo { animation: ngHalo 5s ease-in-out infinite; transform-box: view-box; transform-origin: 256px 318px; }
+      .ng-star { animation: ngStarPulse 4.6s ease-in-out infinite, ngStarTurn 32s linear infinite; transform-box: view-box; transform-origin: 256px 318px; }
+      .ng-word { opacity: 0; animation: ngFade .9s ease-out .45s forwards; }
+      .ng-tagline { opacity: 0; animation: ngFade .9s ease-out .75s forwards; }
+      .ng-tick { opacity: 0; animation: ngFade .5s ease-out 1.3s forwards; }
+      @keyframes ngDraw { to { stroke-dashoffset: 0; } }
+      @keyframes ngHalo { 0%,100% { opacity: .42; } 50% { opacity: .78; } }
+      @keyframes ngStarPulse { 0%,100% { opacity: .85; filter: brightness(1); } 50% { opacity: 1; filter: brightness(1.22); } }
+      @keyframes ngStarTurn { to { transform: rotate(360deg); } }
+      @keyframes ngFade { to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        .ng-draw, .ng-halo, .ng-star, .ng-word, .ng-tagline, .ng-tick { animation: none !important; opacity: 1; stroke-dashoffset: 0; }
+      }
+    </style>
+  </defs>
+  <g transform="translate(4 10) scale(.25)">
+    <rect width="512" height="512" rx="112" fill="#04101F"/>
+    <circle class="ng-halo" cx="256" cy="310" r="190" fill="url(#ngAnimHalo)"/>
+    <g filter="url(#ngAnimGlow)" fill="none" stroke="url(#ngAnimNeon)">
+      <rect class="ng-draw" x="88" y="120" width="336" height="300" rx="62" stroke-width="15" pathLength="1"/>
+      <path class="ng-draw" d="M90 206h332" stroke-width="13" stroke-linecap="round" pathLength="1"/>
+      <rect class="ng-draw" x="174" y="76" width="30" height="84" rx="15" fill="#04101F" stroke-width="14" pathLength="1"/>
+      <rect class="ng-draw" x="308" y="76" width="30" height="84" rx="15" fill="#04101F" stroke-width="14" pathLength="1"/>
+    </g>
+    <g class="ng-star" filter="url(#ngAnimGlow)">
+      <polygon points="256.0,218.0 265.2,295.8 326.7,247.3 278.2,308.8 356.0,318.0 278.2,327.2 326.7,388.7 265.2,340.2 256.0,418.0 246.8,340.2 185.3,388.7 233.8,327.2 156.0,318.0 233.8,308.8 185.3,247.3 246.8,295.8" fill="url(#ngAnimStar)"/>
+      <circle cx="256" cy="318" r="15" fill="#04101F" stroke="#9CEEFF" stroke-width="3"/>
+      <circle cx="256" cy="318" r="5" fill="#F4FCFF"/>
+    </g>
+  </g>
+  <g class="ng-word">
+    <text x="158" y="78" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="47" font-weight="700" letter-spacing="2.5"><tspan fill="#7DEBFF">NOVA</tspan><tspan fill="#EAF4FF">GENDA</tspan></text>
+  </g>
+  <text class="ng-tagline" x="160" y="110" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="600" letter-spacing="2.6" fill="#9FB7D4">TU NUEVA FORMA DE ORGANIZARTE</text>
+  <circle class="ng-tick" cx="695" cy="73" r="5" fill="#42D9FF"/>
+</svg>

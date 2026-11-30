@@ -1,4 +1,4 @@
-# Mapa de capacidades frente a Lark — Agenda Copilot P95
+# Mapa de capacidades frente a Lark — NOVAGENDA
 
 Comparación honesta entre lo que ofrece Lark (planes) y lo que **ya existe en esta app**. No se marca como hecho nada que no esté en el código.
 

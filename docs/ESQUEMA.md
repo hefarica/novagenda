@@ -1,4 +1,4 @@
-# Esquema de la oficina — Agenda Copilot P95
+# Esquema de la oficina — NOVAGENDA
 
 Documento vivo. Refleja **lo que está implementado**, no lo que se desea. Si una pieza no existe, aparece marcada como pendiente en [MAPA_CAPACIDADES.md](MAPA_CAPACIDADES.md).
 

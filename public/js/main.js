@@ -2,7 +2,7 @@
  * Arranque de la aplicación: autenticación, navegación, carga de datos,
  * banners de estado, PWA (service worker + cola offline) y atajos de teclado.
  */
-import { api, ApiError, onUnauthorized } from './api.js';
+import { api, ApiError, isNetworkError, onUnauthorized } from './api.js';
 import { state, on } from './state.js';
 import {
   loadAgentActions, loadApprovals, loadBootstrap, loadChannelCenter, loadDocs, loadGoogleEvents, loadHealth,
@@ -30,6 +30,7 @@ import { initImapAccounts, renderImapAccounts } from './imap-accounts.js';
 import { initWorkflows, renderWorkflows } from './workflows.js';
 import { initSystem, renderSystem } from './system.js';
 import { initOnboarding, maybeAutoOpenOnboarding, openOnboarding } from './onboarding.js';
+import { initTour, maybeAutoOpenTour } from './tour.js';
 import { initSetup, renderSetup } from './setup.js';
 import { initOffice, refreshOffice, renderOffice } from './office.js';
 import { initDocs, refreshDocs, renderDocs } from './docs.js';
@@ -55,20 +56,24 @@ import { initVoice } from './voice.js';
 import { initHomeAgent } from './home-agent.js';
 import { initAmbient } from './ambient.js';
 import { initCompose } from './compose.js';
+import { initMemory, renderMemory } from './memory.js';
 
-const VIEWS = ['home', 'agenda', 'routines', 'tasks', 'rooms', 'attendance', 'okr', 'office', 'approvals', 'moments', 'docs', 'wiki', 'base', 'lingo', 'identity', 'style', 'audit', 'nudges', 'assistant', 'organization', 'studio', 'workflows', 'setup', 'integrations', 'system'];
+const VIEWS = ['home', 'agenda', 'routines', 'tasks', 'rooms', 'attendance', 'okr', 'office', 'approvals', 'moments', 'docs', 'wiki', 'base', 'lingo', 'identity', 'style', 'audit', 'nudges', 'assistant', 'memory', 'organization', 'studio', 'workflows', 'setup', 'integrations', 'system'];
 const VIEW_TITLES = {
   home: 'Inicio', agenda: 'Agenda', routines: 'Rutinas', tasks: 'Tareas', rooms: 'Salas', attendance: 'Jornada', okr: 'Objetivos', office: 'Oficina', approvals: 'Aprobaciones', moments: 'Momentos', docs: 'Documentos', wiki: 'Wiki', base: 'Base', lingo: 'Léxico',
-  style: 'Estilo', nudges: 'Avisos', assistant: 'Asistente', organization: 'Organización', studio: 'Estudio',
-  workflows: 'Automatizaciones y señales', setup: 'Puesta en marcha', integrations: 'Integraciones y ajustes', system: 'Sistema P95'
+  style: 'Estilo', nudges: 'Avisos', assistant: 'Asistente', memory: 'Memoria', organization: 'Organización', studio: 'Estudio',
+  workflows: 'Automatizaciones y señales', setup: 'Puesta en marcha', integrations: 'Integraciones y ajustes', system: 'Sistema NOVAGENDA'
 };
 let swRegistration = null;
 let updateReady = false;
 let deferredPrompt = null;
 let authGateVisible = false;
 let booting = false;
+let dataReady = false;
 let moduleVisibility = {};
 const TOGGLEABLE_MODULES = ['approvals', 'okr', 'rooms', 'attendance', 'moments', 'base', 'docs', 'wiki'];
+const RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 15000];
+const reconnect = { active: false, attempt: 0, timer: null, running: false, startedAt: 0, lastError: '', exhausted: false };
 
 /* ------------------------------ navegación ------------------------------ */
 export function navigate(name, { updateHash = true } = {}) {
@@ -108,6 +113,7 @@ export function navigate(name, { updateHash = true } = {}) {
   if (view === 'audit') { renderAudit(); }
   if (view === 'style') { renderStyle(); refreshStyle().catch(() => {}); }
   if (view === 'nudges') { renderNudges(); refreshNudges().catch(() => {}); }
+  if (view === 'memory') { renderMemory().catch(() => {}); }
   if (view === 'organization') { renderOrganization(); }
   if (view === 'studio') { renderStudio().catch(() => {}); }
   if (view === 'agenda') { renderAgenda(); refreshTravel().catch(() => {}); }
@@ -147,11 +153,105 @@ function bannerHTML(kind, text, actions = []) {
   </div>`;
 }
 
+function reconnectBanner() {
+  if (reconnect.exhausted) {
+    return bannerHTML('bad', 'No pude reconectar con la oficina. Revisa que el servidor local siga encendido y vuelve a intentarlo.', [
+      { label: 'Reintentar', action: 'retry-boot' }
+    ]);
+  }
+  const attempt = Math.min(reconnect.attempt + 1, RECONNECT_DELAYS.length);
+  return bannerHTML('warn', `Reconectando con la oficina… (intento ${attempt} de ${RECONNECT_DELAYS.length})`);
+}
+
+function clearReconnectTimer() {
+  if (reconnect.timer) clearTimeout(reconnect.timer);
+  reconnect.timer = null;
+}
+
+function scheduleReconnect() {
+  if (!reconnect.active || reconnect.exhausted) return;
+  clearReconnectTimer();
+  const delay = RECONNECT_DELAYS[Math.min(reconnect.attempt, RECONNECT_DELAYS.length - 1)];
+  reconnect.timer = setTimeout(() => retryStartData(), delay);
+}
+
+function beginReconnect(error) {
+  if (reconnect.active) {
+    reconnect.lastError = error?.message || reconnect.lastError;
+    return;
+  }
+  reconnect.active = true;
+  reconnect.exhausted = false;
+  reconnect.attempt = 0;
+  reconnect.startedAt = Date.now();
+  reconnect.lastError = error?.message || 'Sin conexión con la oficina';
+  reconnect.running = false;
+  renderBanners();
+  scheduleReconnect();
+}
+
+async function retryStartData({ manual = false } = {}) {
+  if (reconnect.running) return false;
+  if (!reconnect.active && !manual) return false;
+  if (manual) {
+    clearReconnectTimer();
+    reconnect.active = true;
+    reconnect.exhausted = false;
+    reconnect.attempt = 0;
+    reconnect.startedAt = Date.now();
+    renderBanners();
+  }
+  reconnect.running = true;
+  try {
+    await startData({ initial: !dataReady });
+    reconnect.active = false;
+    reconnect.exhausted = false;
+    reconnect.attempt = 0;
+    reconnect.lastError = '';
+    clearReconnectTimer();
+    renderBanners();
+    toast('Conexión restablecida con la oficina', 'ok');
+    return true;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      reconnect.active = false;
+      reconnect.exhausted = false;
+      clearReconnectTimer();
+      renderBanners();
+      await showAuthGate();
+      return false;
+    }
+    reconnect.lastError = error?.message || 'No se pudo reconectar';
+    if (!isNetworkError(error)) {
+      reconnect.exhausted = true;
+      clearReconnectTimer();
+      renderBanners();
+      console.error('[reconnect]', error);
+      return false;
+    }
+    reconnect.attempt += 1;
+    const elapsed = Date.now() - reconnect.startedAt;
+    if (elapsed >= 30000 || reconnect.attempt >= RECONNECT_DELAYS.length) {
+      reconnect.exhausted = true;
+      clearReconnectTimer();
+      renderBanners();
+      return false;
+    }
+    renderBanners();
+    scheduleReconnect();
+    return false;
+  } finally {
+    reconnect.running = false;
+  }
+}
+
 function renderBanners() {
   const stack = $('#bannerStack');
   if (!stack) return;
   const parts = [];
-  if (!state.online) {
+  if (reconnect.active) {
+    parts.push(reconnectBanner());
+  } else if (!state.online) {
     parts.push(bannerHTML('warn', 'Sin conexión: las capturas se guardan en la cola del dispositivo y se envían al volver.', [
       { label: 'Ver cola', action: 'queue' }
     ]));
@@ -167,7 +267,7 @@ function renderBanners() {
     ]));
   }
   if (deferredPrompt) {
-    parts.push(bannerHTML('', 'Puedes instalar Agenda Copilot en tu pantalla de inicio.', [
+    parts.push(bannerHTML('', 'Puedes instalar NOVAGENDA en tu pantalla de inicio.', [
       { label: 'Instalar app', action: 'install' }
     ]));
   }
@@ -334,7 +434,7 @@ function applyModuleVisibility() {
   }
 }
 
-async function startData() {
+async function startData({ initial = true } = {}) {
   await loadBootstrap();
   await loadModuleVisibility();
   /* Primero la salud: de sus módulos sale qué endpoints opcionales existen. */
@@ -358,8 +458,33 @@ async function startData() {
   state.lastRefresh = Date.now();
   renderAll();
   await maybeFlushQueue();
-  maybeAutoOpenOnboarding();
-  handleInitialRoute();
+  if (initial) {
+    maybeAutoOpenOnboarding();
+    handleInitialRoute();
+  }
+  dataReady = true;
+  maybeAutoOpenTour();
+  startLiveSync();
+}
+
+/* Sincronización entre dispositivos: el servidor central guarda al instante;
+   las otras pantallas refrescan sin recargar cuando están visibles y ociosas. */
+let liveSyncTimer = null;
+let liveSyncBusy = false;
+function startLiveSync() {
+  if (liveSyncTimer) return;
+  liveSyncTimer = setInterval(async () => {
+    if (liveSyncBusy || document.visibilityState !== 'visible' || !navigator.onLine) return;
+    if (document.querySelector('dialog[open]')) return;
+    const active = document.activeElement;
+    if (active && active.matches?.('input, textarea, select, [contenteditable="true"]')) return;
+    liveSyncBusy = true;
+    try {
+      await refreshAll({ silent: true });
+    } catch { /* la reconexión ya muestra el aviso */ } finally {
+      liveSyncBusy = false;
+    }
+  }, 15_000);
 }
 
 async function maybeFlushQueue() {
@@ -380,8 +505,18 @@ function handleInitialRoute() {
   if (VIEWS.includes(requested)) navigate(requested, { updateHash: false });
   if (params.get('action') === 'new') setTimeout(() => $('#agendaNewBtn')?.click(), 220);
   if (params.get('focus') === 'captura') setTimeout(() => $('#captureInput')?.focus(), 220);
-  if (params.get('connected') === 'google') toast('Cuenta Google conectada', 'ok');
+  if (params.get('connected') === 'google') toast('Cuenta Google conectada. Si reconectaste con autopiloto, Gmail ya puede leerse.', 'ok');
   if (params.get('google') === 'error') toast('No se pudo conectar Google. Revisa clientId/clientSecret y el redirect.', 'err');
+  if (params.get('google') === 'state_error') {
+    toast('La autorización tardó demasiado o la app se reinició. Vuelve a pulsar “Conectar / reconectar Google + autopiloto Gmail”.', 'warn');
+    navigate('integrations', { updateHash: false });
+    setTimeout(() => history.replaceState({}, '', location.pathname + location.hash), 80);
+  }
+  if (params.get('google') === 'denied') {
+    toast('No autorizaste el permiso de Gmail. El autopiloto queda pausado.', 'warn');
+    navigate('integrations', { updateHash: false });
+    setTimeout(() => history.replaceState({}, '', location.pathname + location.hash), 80);
+  }
 }
 
 /* ------------------------------ PWA ------------------------------ */
@@ -484,6 +619,7 @@ function wireGlobal() {
     if (!action) return;
     if (action.dataset.bannerAction === 'queue') { renderQueueDialog(); openDialog('#dlg-queue'); }
     else if (action.dataset.bannerAction === 'data') navigate('integrations');
+    else if (action.dataset.bannerAction === 'retry-boot') { retryStartData({ manual: true }); }
     else if (action.dataset.bannerAction === 'sw-update') applyUpdate();
     else if (action.dataset.bannerAction === 'install') {
       deferredPrompt?.prompt?.();
@@ -494,6 +630,11 @@ function wireGlobal() {
 
   window.addEventListener('online', async () => {
     state.online = true;
+    if (!dataReady || reconnect.active) {
+      renderBanners();
+      if (!reconnect.running) await retryStartData({ manual: true });
+      return;
+    }
     renderBanners();
     /* Si hay un aviso con acción (p. ej. "Reintentar" un borrado), no lo pisamos:
        el usuario necesita ese botón para terminar la acción. */
@@ -505,6 +646,12 @@ function wireGlobal() {
     state.online = false;
     renderBanners();
     toast('Sin conexión: puedes seguir capturando, se sincronizará después.', 'warn');
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (!dataReady || reconnect.active) {
+      retryStartData({ manual: reconnect.exhausted });
+    }
   });
 
   window.addEventListener('beforeinstallprompt', (event) => {
@@ -567,6 +714,7 @@ async function boot() {
   });
   initSystem();
   initOnboarding();
+  initTour();
   initOffice();
   initDocs();
   initWiki();
@@ -585,6 +733,7 @@ async function boot() {
   initAttendance();
   initStyle();
   initNudges();
+  initMemory();
   initTravel();
   initCompose();
   initVoice();
@@ -605,16 +754,17 @@ async function boot() {
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) {
       await showAuthGate();
+    } else if (isNetworkError(error)) {
+      console.warn('[boot] sin conexión con la oficina; reintentando:', error?.message || error);
+      beginReconnect(error);
     } else {
       const stack = $('#bannerStack');
       if (stack) {
         stack.innerHTML = bannerHTML('bad', `No pude cargar el estado inicial: ${error?.message || 'error'}. ¿Sigue encendido el servidor?`, [
           { label: 'Reintentar', action: 'retry-boot' }
         ]);
-        stack.querySelector('[data-banner-action="retry-boot"]')?.addEventListener('click', () => window.location.reload());
       }
-      if (error?.name === 'NetworkError') console.warn('[boot]', error.message);
-      else console.error('[boot]', error);
+      console.error('[boot]', error);
     }
   } finally {
     booting = false;

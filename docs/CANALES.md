@@ -1,6 +1,6 @@
 # CANALES — WhatsApp, Telegram, correo, simulador y webhook genérico
 
-**Estado:** implementado y verificado para Agenda Copilot P95 `1.1.0` / `apiVersion: 1`.
+**Estado:** implementado y verificado para NOVAGENDA `1.1.0` / `apiVersion: 1`.
 **Módulo:** `lib/routes/channels.mjs` (prioridad 200) + `lib/channels.mjs` + `lib/channel/**`.
 **Autocheck:** `node lib/channel/selfcheck.mjs` → 211 comprobaciones con proveedores simulados (incluye aprobaciones, adjuntos, bypass, autonomía y ACL).
 **Regla de oro:** todo se puede probar **sin credenciales** con el simulador local. La app
@@ -78,7 +78,7 @@ No necesitas WhatsApp, Telegram, Gmail ni Internet.
    ```json
    {
      "ok": true,
-     "reply": "📌 AGENDA COPILOT — 2026-10-27\nPendientes: 3 · Foco: 0 min...",
+     "reply": "📌 NOVAGENDA — 2026-10-27\nPendientes: 3 · Foco: 0 min...",
      "outbound": [{"channel":"simulator","ok":true,"id":"SIM-…"}],
      "channel": "simulator",
      "duplicate": false

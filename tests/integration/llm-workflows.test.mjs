@@ -29,7 +29,7 @@ test('sin clave LLM la app responde en modo determinista', async () => {
   assert.equal(status.json.configured, false);
   const chat = await api(app.base, 'POST', '/api/agent/chat', { text: 'HOY' });
   assert.equal(chat.status, 200, chat.text);
-  assert.ok(String(chat.json.reply || chat.json.text || '').includes('AGENDA COPILOT'), chat.text.slice(0, 200));
+  assert.ok(String(chat.json.reply || chat.json.text || '').includes('NOVAGENDA'), chat.text.slice(0, 200));
 });
 
 test('agente con proveedor mockeado: crear cita interpretando lenguaje natural', async () => {

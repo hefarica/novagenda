@@ -104,10 +104,21 @@ function run(label, args) {
   return result.status === 0;
 }
 
+function collectTestFiles(dir = path.join(ROOT, 'tests')) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...collectTestFiles(full));
+    else if (entry.isFile() && entry.name.endsWith('.test.mjs')) out.push(full);
+  }
+  return out.sort();
+}
+
 const before = snapshot();
 const results = [];
+const testFiles = collectTestFiles();
 
-results.push({ label: 'node --test tests/**/*.test.mjs', ok: run('node --test tests/**/*.test.mjs', ['--test', 'tests/**/*.test.mjs']) });
+results.push({ label: `node --test (${testFiles.length} archivos)`, ok: run(`node --test (${testFiles.length} archivos)`, ['--test', ...testFiles]) });
 results.push({ label: 'set dorado (60 casos)', ok: run('set dorado (60 casos)', ['scripts/golden.mjs']) });
 results.push({ label: 'selfcheck agenda', ok: run('selfcheck agenda (35)', ['lib/agenda/selfcheck.mjs']) });
 results.push({ label: 'selfcheck canales', ok: run('selfcheck canales (211)', ['lib/channel/selfcheck.mjs']) });

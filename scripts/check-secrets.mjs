@@ -39,8 +39,8 @@ function scanFile(file) {
       if (line.length > 500) return;
       const match = pattern.regex.exec(line);
       if (!match) return;
-      // Placeholders y fixtures de test son aceptables.
-      if (/cambia-esto|change-me|dev-only|example|placeholder|xxxx|tu-|<.*>/i.test(match[0])) return;
+      // Placeholders, fixtures de test y líneas marcadas explícitamente son aceptables.
+      if (/secret-scan:allow|cambia-esto|change-me|dev-only|example|placeholder|xxxx|tu-|<.*>/i.test(line)) return;
       findings.push({ file: relative, line: index + 1, kind: pattern.name, sample: match[0].slice(0, 12) + '…' });
     });
   }

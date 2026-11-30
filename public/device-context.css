@@ -1,0 +1,20 @@
+/* Contexto de dispositivo: hora, ubicación y clima */
+.device-context{
+  display:flex;flex-wrap:wrap;align-items:center;gap:5px;
+  margin:3px 0 0;font-size:10.5px;line-height:1.35;color:var(--muted);
+  font-variant-numeric:tabular-nums;letter-spacing:.01em;
+}
+.device-context .dc-time{color:var(--text);font-weight:650;letter-spacing:.04em}
+.device-context .dc-sep{opacity:.45}
+.device-context .dc-place{color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.device-context .dc-weather{color:var(--muted)}
+.device-context .dc-activate{
+  border:0;background:transparent;color:var(--led);font:inherit;font-weight:650;
+  padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px;
+}
+.device-context .dc-activate:hover{color:var(--text)}
+.device-context .dc-activate:focus-visible{outline:2px solid var(--led);outline-offset:2px;border-radius:4px}
+@media (max-width:720px){
+  .device-context{font-size:9.5px;gap:4px;max-width:calc(100vw - 110px)}
+  .device-context .dc-place{max-width:135px}
+}

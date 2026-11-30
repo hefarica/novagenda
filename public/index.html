@@ -3,21 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" id="metaThemeColor" content="#FFFFFF" />
+  <meta name="theme-color" id="metaThemeColor" content="#04101F" />
   <meta name="color-scheme" content="dark light" />
-  <meta name="description" content="Agenda Copilot P95: agenda, rutinas, asistente e integraciones en una sola app local." />
+  <meta name="description" content="NOVAGENDA: tu nueva forma de organizarte. Agenda, rutinas, tareas, asistente e integraciones en una sola app local." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Agenda Copilot" />
+  <meta name="application-name" content="NOVAGENDA" />
+  <meta name="apple-mobile-web-app-title" content="NOVAGENDA" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="icon" href="/assets/novagenda-mark.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/theme-light.css" />
 <link rel="stylesheet" href="/motion.css" />
 <link rel="stylesheet" href="/studio.css" />
+<link rel="stylesheet" href="/tour.css" />
+<link rel="stylesheet" href="/memory.css" />
+<link rel="stylesheet" href="/device-context.css" />
   <script src="/js/theme-boot.js"></script>
-  <title>Agenda Copilot P95</title>
+  <title>NOVAGENDA · Tu nueva forma de organizarte</title>
 </head>
 <body>
   <a class="skip-link" href="#mainContent">Saltar al contenido</a>
@@ -27,7 +31,9 @@
   <!-- ===================== Cajón de navegación ===================== -->
   <aside id="drawer" class="drawer glass" aria-label="Navegación principal" aria-hidden="true">
     <div class="drawer-head">
-      <b>Agenda Copilot P95</b>
+      <a class="brand-lockup" href="#home" data-nav="home" aria-label="NOVAGENDA — Inicio">
+        <img src="/assets/novagenda-logo.svg" alt="NOVAGENDA" width="192" height="40" />
+      </a>
       <button type="button" class="icon-btn small" id="drawerClose" aria-label="Cerrar menú">×</button>
     </div>
     <nav class="drawer-nav">
@@ -49,13 +55,14 @@
       <button type="button" data-nav="style">✎ Estilo</button>
       <button type="button" data-nav="nudges">◔ Avisos</button>
       <button type="button" data-nav="audit">◎ Auditoría</button>
+      <button type="button" data-nav="memory">◈ Memoria</button>
       <button type="button" data-nav="assistant">✦ Asistente</button>
       <button type="button" data-nav="organization">◎ Organización</button>
       <button type="button" data-nav="studio">✦ Estudio</button>
       <button type="button" data-nav="workflows">⚙ Automatizaciones y señales</button>
       <button type="button" data-nav="integrations">⛓ Integraciones</button>
       <button type="button" data-nav="setup">⚡ Puesta en marcha</button>
-      <button type="button" data-nav="system">◎ Sistema P95</button>
+      <button type="button" data-nav="system">◎ Sistema NOVAGENDA</button>
     </nav>
     <div class="drawer-foot">
       <label class="theme-picker" title="Tema de la interfaz">
@@ -67,6 +74,7 @@
         </select>
       </label>
       <button type="button" id="drawerWizard" class="ghost">? Guía de inicio</button>
+      <button type="button" id="drawerTour" class="ghost">▶ Tutorial guiado</button>
       <div id="drawerAuth"></div>
       <p class="muted tiny" id="drawerVersion"></p>
     </div>
@@ -76,6 +84,19 @@
   <main class="shell" id="mainContent">
     <!-- ===================== Banners ===================== -->
     <div id="bannerStack" class="banner-stack" role="status" aria-live="polite"></div>
+
+    <!-- ===================== Marca ===================== -->
+    <div class="brand-strip">
+      <a class="brand-head" href="#home" data-nav="home" aria-label="NOVAGENDA — Inicio">
+        <span class="brand-mark" aria-hidden="true">
+          <img class="brand-mark-dark" src="/assets/novagenda-mark.svg" alt="" width="27" height="27" />
+          <img class="brand-mark-light" src="/assets/novagenda-mark-light.svg" alt="" width="27" height="27" />
+        </span>
+        <span class="brand-copy">
+          <span class="brand-wordmark">NOVA<span>GENDA</span></span>
+        </span>
+      </a>
+    </div>
 
     <!-- ===================== Barra superior ===================== -->
     <header class="topbar">
@@ -123,25 +144,47 @@
           <div class="ha-content">
             <div class="ha-head">
               <div>
-                <p class="ha-eyebrow">CAMILA · JEFA DE GABINETE</p>
+                <p class="ha-eyebrow">JARVIS · JEFE DE GABINETE</p>
                 <h2 id="homeAgentTitle">Háblame. Estoy en tu oficina.</h2>
               </div>
               <div class="ha-head-actions">
                 <span class="ha-live"><i></i> en línea</span>
-                <button type="button" id="homeAgentCollapse" class="ha-collapse" aria-expanded="true" aria-controls="homeAgentLog" aria-label="Contraer panel de Camila">−</button>
+                <button type="button" id="homeAgentConverse" class="ha-converse" aria-pressed="false" aria-label="Iniciar conversación por voz con Jarvis" title="Conversar por voz con Jarvis">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3z"/><path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                  <span>Conversar</span>
+                </button>
+                <button type="button" id="homeAgentRealtime" class="ha-voice" aria-pressed="false" aria-label="Activar voz en tiempo real con barge-in" title="Voz en tiempo real (experimental)" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="ha-voice-wave" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>
+                  <span class="ha-voice-text">Tiempo real</span>
+                </button>
+                <button type="button" id="homeAgentVoice" class="ha-voice" aria-pressed="false" aria-label="Activar voz de Jarvis" title="Activar voz de Jarvis">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="ha-voice-wave" d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>
+                  <span class="ha-voice-text">Voz</span>
+                </button>
+                <button type="button" id="homeAgentCollapse" class="ha-collapse" aria-expanded="true" aria-controls="homeAgentLog" aria-label="Contraer panel de Jarvis">−</button>
               </div>
+            </div>
+            <div class="ha-convo-bar" id="homeAgentConvoBar" role="status" aria-live="polite" aria-atomic="true">
+              <span class="ha-convo-dot" aria-hidden="true"></span>
+              <span id="homeAgentConvoState">En pausa</span>
+              <span id="homeAgentConvoHint" class="ha-convo-hint">Toca «Conversar» para hablar sin usar las manos.</span>
+              <span class="ha-convo-actions">
+                <button type="button" class="textbutton" id="homeAgentConvoMute" disabled title="Silenciar la voz de la conversación">Silenciar</button>
+                <button type="button" class="textbutton danger" id="homeAgentConvoStop" disabled>Terminar</button>
+              </span>
             </div>
             <div class="ha-log" id="homeAgentLog" aria-live="polite" aria-atomic="false"></div>
             <form class="ha-form" id="homeAgentForm" autocomplete="off">
-              <button type="button" class="ha-mic" id="homeAgentMic" aria-label="Hablar con Camila" aria-pressed="false" title="Hablar o dictar (Whisper local)">
+              <button type="button" class="ha-mic" id="homeAgentMic" aria-label="Hablar con Jarvis" aria-pressed="false" title="Hablar o dictar (Whisper local)">
                 <span class="ha-mic-icon" aria-hidden="true">🎙</span>
               </button>
-              <label class="sr-only" for="homeAgentInput">Mensaje para Camila</label>
-              <input id="homeAgentInput" name="message" maxlength="2000" placeholder="Dile algo a Camila…" autocomplete="off" />
+              <label class="sr-only" for="homeAgentInput">Mensaje para Jarvis</label>
+              <input id="homeAgentInput" name="message" maxlength="2000" placeholder="Dile algo a Jarvis…" autocomplete="off" />
               <button type="submit" class="ha-send">Enviar</button>
             </form>
             <div class="ha-foot">
               <span id="homeAgentStatus" class="home-agent-status" role="status" hidden></span>
+              <button type="button" id="homeAgentAutopilot" class="ha-autopilot" data-nav="integrations" hidden aria-label="Autopiloto de correo activo. Abrir Integraciones" title="Autopiloto de correo activo"><i aria-hidden="true"></i>Autopiloto de correo</button>
               <div class="ha-chips" aria-label="Sugerencias">
                 <button type="button" class="ha-chip" data-ha-prompt="¿Qué tengo hoy?">¿Qué tengo hoy?</button>
                 <button type="button" class="ha-chip" data-ha-prompt="Dame el balance del día">Balance</button>
@@ -279,7 +322,7 @@
         <div><h2 id="routinesTitle">Rutinas</h2><p>Tu sistema operativo diario: se generan solas en la agenda y puedes saltarte un día.</p></div>
         <div class="head-actions">
           <button type="button" class="ghost small" id="routinePrintBtn" title="Imprimir o guardar el listado como PDF">Imprimir / PDF</button>
-          <button type="button" class="secondary" id="routineBaseBtn">⚡ Cargar rutina P95 base</button>
+          <button type="button" class="secondary" id="routineBaseBtn">⚡ Cargar rutina base</button>
           <button type="button" class="primary" id="routineNewBtn">＋ Nueva rutina</button>
         </div>
       </div>
@@ -342,6 +385,106 @@
       </article>
     </section>
 
+
+    <!-- ===================== Memoria persistente ===================== -->
+    <section id="view-memory" class="view" aria-labelledby="memoryTitle">
+      <div class="section-title">
+        <div><h2 id="memoryTitle">Memoria</h2><p>Lo que NOVAGENDA recuerda de ti y de tu oficina. Tú decides qué guarda, quién puede leerlo y cuándo olvidarlo.</p></div>
+        <div class="head-actions">
+          <button type="button" class="ghost small" id="memoryTutorialBtn">▶ Tutorial</button>
+          <button type="button" class="ghost small" id="memoryExportBtn">⇩ Exportar Obsidian</button>
+          <button type="button" class="primary small" id="memoryNewBtn">＋ Añadir nota</button>
+        </div>
+      </div>
+      <div id="memoryStats" class="memory-stats" aria-live="polite"></div>
+      <div class="memory-layout">
+        <article class="card glass memory-profile-card">
+          <div class="card-head"><h3>Perfil del Owner</h3><span id="memoryProfileMeta" class="muted small"></span></div>
+          <p class="hint">Los agentes usan este perfil para dirigirse a ti y para entender tu estilo. No se envía a terceros.</p>
+          <form id="memoryProfileForm" class="memory-profile-form">
+            <div class="form-grid">
+              <label class="field"><span>Nombre preferido</span><input id="memoryPreferredName" maxlength="80" required /></label>
+              <label class="field"><span>Nombre completo</span><input id="memoryFullName" maxlength="160" /></label>
+              <label class="field"><span>Rol</span><input id="memoryRole" maxlength="100" required /></label>
+              <label class="field"><span>Tono</span><input id="memoryTone" maxlength="200" placeholder="cercano y profesional" /></label>
+            </div>
+            <label class="field"><span>Estilo</span><textarea id="memoryStyle" rows="2" maxlength="500" placeholder="Frases cortas, directo, sin adornos…"></textarea></label>
+            <div class="form-grid">
+              <label class="field"><span>Prioridades (separadas por coma)</span><input id="memoryPriorities" maxlength="800" placeholder="cerrar Q4, contratar analista" /></label>
+              <label class="field"><span>Compromisos (separados por coma)</span><input id="memoryCommitments" maxlength="800" placeholder="entregar acta el viernes" /></label>
+            </div>
+            <div class="row-actions">
+              <button type="submit" class="primary small" id="memoryProfileSave">Guardar perfil</button>
+              <span id="memoryProfileStatus" class="hint" role="status"></span>
+            </div>
+          </form>
+        </article>
+        <article class="card glass memory-list-card">
+          <div class="card-head"><h3>Recuerdos</h3><span id="memoryListMeta" class="muted small"></span></div>
+          <div id="memoryAgentsNote" class="memory-agents-note" role="status"></div>
+          <div class="memory-toolbar">
+            <label class="field memory-search"><span class="sr-only">Buscar en memoria</span><input id="memorySearch" type="search" placeholder="Buscar por título, contenido o etiqueta…" /></label>
+            <select id="memoryKindFilter" aria-label="Tipo de memoria"><option value="">Todos los tipos</option><option value="note">Notas</option><option value="file">Archivos</option><option value="message">Mensajes</option><option value="profile">Perfil</option></select>
+            <select id="memoryVisibilityFilter" aria-label="Acceso"><option value="">Todos los accesos</option><option value="private">Privada</option><option value="interno">Interna</option><option value="shared">Compartida</option><option value="agents">Agentes</option></select>
+            <select id="memoryArchivedFilter" aria-label="Estado"><option value="false">Activos</option><option value="true">Archivados</option></select>
+            <input id="memoryTagFilter" placeholder="Etiqueta" aria-label="Filtrar por etiqueta" />
+            <input id="memorySourceFilter" placeholder="Fuente" aria-label="Filtrar por fuente" />
+            <button type="button" class="ghost small" id="memoryRefresh">Actualizar</button>
+          </div>
+          <div id="memoryList" class="memory-list" role="list"></div>
+        </article>
+      </div>
+
+      <article class="card glass memory-files-card">
+        <div class="card-head"><h3>Añadir archivos o carpeta del PC</h3><span id="memoryFilesMeta" class="muted small"></span></div>
+        <p class="hint">Solo se lee lo que escribas aquí, nunca el disco entero. Primero verás una previsualización; nada se guarda hasta que confirmes. Los archivos con secretos (<code>.env</code>, claves, tokens) se bloquean y no se muestran.</p>
+        <div class="memory-files-grid">
+          <label class="field"><span>Rutas absolutas (una por línea)</span><textarea id="memoryPaths" rows="3" placeholder="C:\Users\TuUsuario\Documentos\Proyecto"></textarea></label>
+          <div class="memory-files-side">
+            <label class="field"><span>Etiquetas</span><input id="memoryIngestTags" maxlength="400" placeholder="proyecto-x, cliente" /></label>
+            <label class="check"><input type="checkbox" id="memoryRecursive" /> <span>Incluir subcarpetas</span></label>
+            <div class="row-actions">
+              <button type="button" class="secondary small" id="memoryPreviewBtn">Previsualizar</button>
+              <button type="button" class="primary small" id="memoryIngestBtn" disabled>Ingerir seleccionados</button>
+            </div>
+          </div>
+        </div>
+        <div id="memoryIngestReport" class="memory-report" hidden></div>
+      </article>
+
+      <dialog class="modal" id="dlg-memory-note" aria-labelledby="memoryNoteDialogTitle">
+        <form id="memoryNoteForm">
+          <div class="modal-head"><h3 id="memoryNoteDialogTitle">Añadir a la memoria</h3><button type="button" class="icon-btn" data-close-dialog="dlg-memory-note" aria-label="Cerrar">×</button></div>
+          <div class="modal-body">
+            <div id="memoryNoteAlert" class="alert" role="alert" hidden></div>
+            <label class="field"><span>Título *</span><input id="memoryNoteTitle" maxlength="200" required /></label>
+            <label class="field"><span>Contenido *</span><textarea id="memoryNoteContent" rows="7" maxlength="200000" required></textarea></label>
+            <div class="form-grid">
+              <label class="field"><span>Etiquetas (coma)</span><input id="memoryNoteTags" maxlength="800" /></label>
+              <label class="field"><span>Acceso</span><select id="memoryNoteVisibility"><option value="private">Privada · solo Owner</option><option value="interno">Interna · solo Owner</option><option value="shared">Compartida · agentes pueden leer</option><option value="agents">Agentes · contexto de agentes</option></select></label>
+            </div>
+            <p class="hint">El contenido se guarda como texto. Las memorias compartidas/agents pueden aparecer en el contexto acotado de los agentes.</p>
+          </div>
+          <div class="modal-actions"><button type="button" class="ghost" data-close-dialog="dlg-memory-note">Cancelar</button><button type="submit" class="primary" id="memoryNoteSave">Guardar nota</button></div>
+        </form>
+      </dialog>
+
+      <dialog class="modal memory-detail-dialog" id="dlg-memory-detail" aria-labelledby="memoryDetailTitle">
+        <div class="modal-head"><h3 id="memoryDetailTitle">Recuerdo</h3><button type="button" class="icon-btn" data-close-dialog="dlg-memory-detail" aria-label="Cerrar">×</button></div>
+        <div class="modal-body">
+          <div id="memoryDetailMeta" class="memory-detail-meta"></div>
+          <div id="memoryDetailTags" class="caps"></div>
+          <pre id="memoryDetailContent" class="memory-detail-content"></pre>
+          <p id="memoryDetailSource" class="hint"></p>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="secondary small" id="memoryArchiveBtn">Archivar</button>
+          <button type="button" class="textbutton danger" id="memoryDeleteBtn">Olvidar definitivamente</button>
+          <button type="button" class="ghost" data-close-dialog="dlg-memory-detail">Cerrar</button>
+        </div>
+      </dialog>
+    </section>
+
     <!-- ===================== Organización ===================== -->
     <section id="view-organization" class="view" aria-labelledby="organizationTitle">
       <div class="section-title">
@@ -350,15 +493,68 @@
           <button type="button" class="ghost small" id="orgImportBtn">Importar OrgDNA</button>
           <input type="file" id="orgImportFile" accept="application/json,.json" hidden />
           <button type="button" class="secondary small" id="orgNewTeam">＋ Equipo</button>
+          <button type="button" class="secondary small" id="orgParallelBtn">⇉ Paralelo</button>
           <button type="button" class="primary small" id="orgNewAgent">＋ Agente</button>
         </div>
       </div>
       <div class="org-summary" id="orgSummary"></div>
+      <div class="org-brain-meta" id="orgBrainMeta" aria-live="polite"></div>
       <div class="org-teams" id="orgTeams"></div>
       <article class="card glass org-members-card">
         <div class="card-head"><h3>Perfiles</h3><span class="muted small" id="orgMembersMeta"></span></div>
         <div id="orgMembers" class="org-members"></div>
       </article>
+
+      <article class="card glass org-connectors-card" id="connectorsCard">
+        <div class="card-head">
+          <h3>Conectores externos</h3>
+          <div class="head-actions"><span class="muted small" id="connectorsMeta"></span><button type="button" class="primary small" id="connectorNew">＋ Conector</button></div>
+        </div>
+        <p class="hint">Los conectores permiten consultar servicios externos. Cualquier efecto (enviar, escribir, ejecutar) se convierte en una propuesta de la Oficina y nunca se ejecuta sin aprobación. Los tokens se guardan cifrados y no se muestran.</p>
+        <p class="hint" id="connectorsGate" role="status"></p>
+        <div id="connectorsList" class="connectors-list"></div>
+      </article>
+
+      <dialog class="modal" id="dlg-connector" aria-labelledby="connectorDialogTitle">
+        <form id="connectorForm">
+          <div class="modal-head"><h3 id="connectorDialogTitle">Nuevo conector</h3><button type="button" class="icon-btn" data-close-dialog="dlg-connector" aria-label="Cerrar">×</button></div>
+          <div class="modal-body">
+            <div id="connectorAlert" class="alert" role="alert" hidden></div>
+            <div class="form-grid">
+              <label class="field"><span>Tipo *</span><select id="connectorKind" required></select></label>
+              <label class="field"><span>Nombre *</span><input id="connectorName" maxlength="80" required placeholder="GitHub del equipo, webhook de n8n…" /></label>
+            </div>
+            <label class="field"><span>Endpoint</span><input id="connectorEndpoint" maxlength="500" placeholder="https://api.github.com" /><small class="hint" id="connectorEndpointHint">Solo http en loopback o https. Sin credenciales en la URL.</small></label>
+            <label class="field"><span>Descripción</span><input id="connectorDescription" maxlength="500" placeholder="Para qué lo usa el equipo" /></label>
+            <div class="form-grid">
+              <label class="field"><span>Referencia de autenticación</span><input id="connectorAuthRef" maxlength="200" placeholder="none | vault:clave | google:id | mcp:id" /><small class="hint">Se guarda como referencia, sin secreto.</small></label>
+              <label class="field"><span>Token (opcional)</span><input id="connectorToken" type="password" maxlength="500" autocomplete="new-password" placeholder="Se cifra y nunca se devuelve" /><small class="hint">Si envías token, no envíes authRef.</small></label>
+            </div>
+            <div class="chips-field"><span class="chips-label">Capacidades</span><div class="chips" role="group" aria-label="Capacidades del conector" id="connectorCaps"></div></div>
+            <details class="field-group"><summary>Opciones avanzadas</summary>
+              <div class="form-grid">
+                <label class="field"><span>Timeout (ms)</span><input id="connectorTimeout" type="number" min="1000" max="30000" step="1000" value="8000" /></label>
+                <label class="field"><span>Máximo de bytes</span><input id="connectorMaxBytes" type="number" min="1024" max="1048576" step="1024" value="262144" /></label>
+                <label class="field"><span>Ruta de salud</span><input id="connectorHealthPath" maxlength="200" placeholder="/rate_limit" /></label>
+              </div>
+            </details>
+            <label class="field check"><input type="checkbox" id="connectorEnabled" checked /><span>Activo</span></label>
+          </div>
+          <div class="modal-actions"><button type="button" class="ghost" data-close-dialog="dlg-connector">Cancelar</button><button type="submit" class="primary" id="connectorSave">Guardar conector</button></div>
+        </form>
+      </dialog>
+
+      <dialog class="modal" id="dlg-org-parallel" aria-labelledby="orgParallelTitle">
+        <form method="dialog" id="orgParallelForm">
+          <div class="modal-head"><h3 id="orgParallelTitle">Delegar en paralelo</h3><button type="button" class="icon-btn" data-close-dialog="dlg-org-parallel" aria-label="Cerrar">×</button></div>
+          <div class="modal-body">
+            <p class="hint">Una orden por línea. Los agentes comparten el mismo contexto y trabajan en paralelo; una orden fallida no cancela las demás.</p>
+            <label class="field"><span>Órdenes</span><textarea id="orgParallelOrders" rows="5" maxlength="4000" placeholder="Investiga el contrato de mayo\nPrepara una presentación del informe\nRevisa las tareas de esta semana"></textarea></label>
+            <div id="orgParallelResults" class="org-parallel-results" aria-live="polite"></div>
+          </div>
+          <div class="modal-actions"><button type="button" class="ghost" data-close-dialog="dlg-org-parallel">Cerrar</button><button type="submit" class="primary" id="orgParallelRun">Ejecutar en paralelo</button></div>
+        </form>
+      </dialog>
 
       <dialog class="modal" id="dlg-org-agent" aria-labelledby="orgAgentDialogTitle">
         <form method="dialog" id="orgAgentForm">
@@ -374,6 +570,7 @@
             <label class="field"><span>Misión</span><textarea id="orgAgentMission" rows="3" maxlength="800"></textarea></label>
             <label class="field"><span>Capacidades (separadas por coma)</span><input id="orgAgentCaps" maxlength="1000" placeholder="presentaciones, investigación, código" /></label>
             <label class="field"><span>Herramientas declaradas (coma)</span><input id="orgAgentTools" maxlength="1000" placeholder="docs, code, browser" /></label>
+            <label class="field"><span>Voz del agente</span><div class="voice-field-row"><select id="orgAgentVoice"></select><button type="button" id="orgVoicePreview" class="ghost small">▶ Probar</button><button type="button" id="orgVoiceConfigure" class="ghost small">API ElevenLabs</button></div><small class="muted" id="orgVoiceHint">Voces instaladas + biblioteca ElevenLabs licenciada.</small></label>
           </div>
           <div class="modal-actions"><button type="button" class="ghost" data-close-dialog="dlg-org-agent">Cancelar</button><button type="submit" class="primary">Guardar agente</button></div>
         </form>
@@ -406,7 +603,7 @@
           <div class="form-grid">
             <label class="field"><span>Tipo</span><select id="studioType"><option value="presentation">Presentación PPTX</option><option value="document">Documento DOCX</option><option value="code">Proyecto de código (ZIP)</option></select></label>
             <label class="field"><span>Equipo</span><select id="studioTeam"></select></label>
-            <label class="field"><span>Estilo</span><select id="studioStyle"><option value="ejecutivo">Ejecutivo</option><option value="creativo">Creativo</option><option value="datos">Datos y KPIs</option><option value="académico">Académico</option></select></label>
+            <label class="field"><span>Preset visual</span><select id="studioStyle" aria-describedby="studioPresetHint"><option value="ejecutivo">Ejecutivo · sobrio y directivo</option><option value="creativo">Creativo · cálido y editorial</option><option value="datos">Datos y KPIs · analítico</option><option value="academico">Académico · estructurado</option></select><small class="hint" id="studioPresetHint">Portada, secciones y paleta cambian con el preset.</small></label>
             <label class="field"><span>Diapositivas</span><input id="studioSlides" type="number" min="6" max="12" value="10" /></label>
           </div>
           <label class="field"><span>Audiencia</span><input id="studioAudience" maxlength="200" placeholder="Dirección, cliente, inversionistas…" /></label>
@@ -414,6 +611,8 @@
             <button type="button" class="primary" id="studioGenerate">Generar encargo</button>
             <button type="button" class="ghost" id="studioClear">Limpiar</button>
           </div>
+          <div id="studioPresetSwatches" class="studio-preset-swatches" aria-hidden="true"></div>
+          <div id="studioQueue" class="studio-queue" role="status" aria-live="polite" hidden></div>
           <p class="hint">La generación usa el LLM configurado y escribe solo en el área local de la app. El código no se ejecuta.</p>
         </article>
         <article class="card glass studio-preview" id="studioPreview">
@@ -424,7 +623,7 @@
         </article>
       </div>
       <article class="card glass studio-jobs-card">
-        <div class="card-head"><h3>Encargos</h3><span class="muted small" id="studioJobsMeta"></span></div>
+        <div class="card-head"><h3>Encargos</h3><div class="head-actions"><span class="muted small" id="studioJobsMeta"></span><button type="button" class="ghost small" id="studioRefresh">Actualizar</button></div></div>
         <div id="studioJobs" class="studio-jobs"></div>
       </article>
     </section>
@@ -517,7 +716,7 @@
     <!-- ===================== Puesta en marcha ===================== -->
     <section id="view-setup" class="view" aria-labelledby="setupTitle">
       <div class="section-title">
-        <div><h2 id="setupTitle">Puesta en marcha</h2><p>Camila y su equipo conectan tus servicios contigo. Tú pones usuario y contraseña; la configuración técnica ya viene resuelta.</p></div>
+        <div><h2 id="setupTitle">Puesta en marcha</h2><p>Jarvis y su equipo conectan tus servicios contigo. Tú pones usuario y contraseña; la configuración técnica ya viene resuelta.</p></div>
         <div class="head-actions">
           <button type="button" class="ghost small" id="setupRefresh">Actualizar estado</button>
           <button type="button" class="ghost small" id="setupOpenIntegrations" data-nav="integrations">Ajustes avanzados</button>
@@ -541,11 +740,11 @@
         <aside class="card glass setup-assistant" aria-labelledby="setupAssistantTitle">
           <div class="setup-assistant-head">
             <div class="setup-avatar" aria-hidden="true">CA</div>
-            <div><h3 id="setupAssistantTitle">Camila</h3><span>Jefa de gabinete · te acompaña</span></div>
+            <div><h3 id="setupAssistantTitle">Jarvis</h3><span>Jefe de Gabinete · te acompaña</span></div>
             <span class="setup-live">● en línea</span>
           </div>
           <div class="setup-chat" id="setupChat" role="log" aria-live="polite">
-            <div class="setup-msg bot"><b>Camila</b><p>Estoy revisando tu oficina. En cuanto cargue el estado te digo exactamente qué falta y qué poner.</p></div>
+            <div class="setup-msg bot"><b>Jarvis</b><p>Estoy revisando tu oficina. En cuanto cargue el estado te digo exactamente qué falta y qué poner.</p></div>
           </div>
           <div class="setup-chips" id="setupChips">
             <button type="button" class="chip" data-setup-ask="¿Qué falta?">¿Qué falta?</button>
@@ -554,12 +753,12 @@
             <button type="button" class="chip" data-setup-ask="Quiero conectar Telegram">Telegram</button>
           </div>
           <form id="setupChatForm" class="setup-chat-form">
-            <label class="sr-only" for="setupChatInput">Pregúntale a Camila</label>
+            <label class="sr-only" for="setupChatInput">Pregúntale a Jarvis</label>
             <input id="setupChatInput" autocomplete="off" maxlength="1200" placeholder="Dime qué servicio quieres conectar…" />
             <button type="submit" class="primary" title="Enviar">↑</button>
             <button type="button" class="ghost setup-mic" id="setupMic" title="Dictar" aria-label="Dictar mensaje">🎙</button>
           </form>
-          <p class="hint setup-privacy">Los secretos se guardan cifrados y nunca se muestran aquí. Camila no te pedirá contraseñas por el chat.</p>
+          <p class="hint setup-privacy">Los secretos se guardan cifrados y nunca se muestran aquí. Jarvis no te pedirá contraseñas por el chat.</p>
         </aside>
       </div>
       <div id="setupFeedback" class="setup-feedback" role="status" aria-live="polite"></div>
@@ -725,6 +924,10 @@
           <form id="prefsForm" class="card-body form-grid"></form>
         </article>
       </div>
+      <article class="card glass email-autopilot-card" aria-labelledby="emailAutopilotTitle">
+        <div class="card-head"><h2 id="emailAutopilotTitle">Autopiloto de correo</h2><span id="emailAutopilotState" class="tag">—</span></div>
+        <div id="emailAutopilotBody" class="card-body"><p class="muted small">Cargando estado del autopiloto…</p></div>
+      </article>
       <div class="grid two-col">
         <article class="card glass" aria-labelledby="dataTitle">
           <div class="card-head"><h2 id="dataTitle">Datos y respaldo</h2><span id="dataState" class="tag">—</span></div>
@@ -741,10 +944,10 @@
       </article>
     </section>
 
-    <!-- ===================== Sistema P95 ===================== -->
+    <!-- ===================== Sistema NOVAGENDA ===================== -->
     <section id="view-system" class="view" aria-labelledby="sysTitle">
       <div class="section-title">
-        <div><h2 id="sysTitle">Sistema P95</h2><p>Índice de 7 componentes, métricas diarias, reportes, inbox y OKR del modelo Excel.</p></div>
+        <div><h2 id="sysTitle">Sistema NOVAGENDA</h2><p>Índice de 7 componentes, métricas diarias, reportes, inbox y OKR del modelo Excel.</p></div>
         <div class="head-actions"><button type="button" class="ghost small" id="systemRefresh">Actualizar</button></div>
       </div>
       <div class="grid two-col">
@@ -1605,7 +1808,7 @@
   <!-- ===================== Diálogo: onboarding ===================== -->
   <dialog id="dlg-onboarding" class="modal glass wide" aria-labelledby="wizardTitle">
     <div class="modal-head">
-      <h3 id="wizardTitle">Configura tu Agenda Copilot</h3>
+      <h3 id="wizardTitle">Configura tu NOVAGENDA</h3>
       <button type="button" class="icon-btn small" data-close aria-label="Cerrar guía">×</button>
     </div>
     <div class="wizard">
@@ -1759,7 +1962,8 @@
   <!-- ===================== Puerta de autenticación ===================== -->
   <div id="authGate" class="auth-gate" hidden>
     <div class="card glass auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-      <h2 id="authTitle">Entrar en Agenda Copilot</h2>
+      <img class="auth-logo" src="/assets/novagenda-logo-animated.svg" alt="NOVAGENDA" width="220" height="46" />
+      <h2 id="authTitle">Entrar en NOVAGENDA</h2>
       <p class="muted small" id="authHelp">Este servidor exige una sesión. Tu contraseña se guarda cifrada con scrypt.</p>
       <form id="loginForm" class="form-grid" hidden>
         <label class="field"><span>Usuario</span><input name="username" autocomplete="username" value="owner" /></label>
@@ -1807,9 +2011,45 @@
     <span id="voiceStatus" class="voice-status" role="status" hidden></span>
     <button type="button" id="voiceFab" class="voice-fab" aria-label="Dictado por voz" aria-pressed="false" title="Dictar en el campo activo · di «nueva cita», «hoy» o «captura …»">🎙</button>
   </div>
+  <!-- Tutorial guiado opcional -->
+  <dialog class="modal tour-intro" id="tourIntro" aria-labelledby="tourIntroTitle" aria-describedby="tourIntroText">
+    <div class="tour-intro-head">
+      <p class="tour-eyebrow">TUTORIAL OPCIONAL · 7 PARADAS</p>
+      <button type="button" class="icon-btn" id="tourIntroClose" aria-label="Cerrar tutorial">×</button>
+    </div>
+    <div class="tour-intro-body">
+      <h3 id="tourIntroTitle">¿Quieres que te guíe paso a paso en voz alta?</h3>
+      <p id="tourIntroText">Un recorrido breve por tu Índice P95, la agenda, las tareas, Jarvis, la memoria, el Estudio y los ajustes. Puedes silenciar la voz o repetirlo cuando quieras.</p>
+    </div>
+    <div class="modal-actions tour-intro-actions">
+      <button type="button" class="ghost" id="tourIntroSkip">Explorar por mi cuenta</button>
+      <button type="button" class="primary" id="tourStart">Sí, guíame</button>
+    </div>
+  </dialog>
+  <div id="tourLayer" class="tour-layer" hidden>
+    <div id="tourSpot" class="tour-spot" aria-hidden="true"></div>
+    <section class="tour-card" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText" tabindex="-1">
+      <div class="tour-card-head">
+        <p class="tour-eyebrow"><span id="tourStepLabel">Paso 1 de 7</span><span id="tourArea">Inicio</span></p>
+        <button type="button" class="textbutton tour-close" id="tourClose" aria-label="Cerrar tutorial">×</button>
+      </div>
+      <h3 id="tourTitle"></h3>
+      <p id="tourText"></p>
+      <p id="tourStatus" class="sr-only" role="status" aria-live="polite"></p>
+      <div class="tour-progress" id="tourProgress" role="progressbar" aria-label="Progreso del tutorial" aria-valuemin="1" aria-valuemax="7" aria-valuenow="1"><i id="tourProgressBar"></i></div>
+      <div class="tour-actions">
+        <button type="button" class="ghost small" id="tourMute" aria-pressed="true">Silenciar voz</button>
+        <span class="spacer"></span>
+        <button type="button" class="ghost small" id="tourBack">Atrás</button>
+        <button type="button" class="primary small" id="tourNext">Siguiente</button>
+        <button type="button" class="textbutton danger" id="tourSkip">Saltar</button>
+      </div>
+    </section>
+  </div>
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/js/device-context.js"></script>
   <script type="module" src="/js/theme-init.js"></script>
-  <noscript><p class="noscript">Agenda Copilot necesita JavaScript para funcionar.</p></noscript>
+  <noscript><p class="noscript">NOVAGENDA necesita JavaScript para funcionar.</p></noscript>
 </body>
 </html>
 

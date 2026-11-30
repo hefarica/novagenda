@@ -8,7 +8,7 @@
 
 const STORAGE_KEY = 'agenda-p95.theme.v1';
 const CHOICES = ['dark', 'light', 'system'];
-const DEFAULT_COLOR = { dark: '#061426', light: '#FFFFFF' };
+const DEFAULT_COLOR = { dark: '#04101F', light: '#FFFFFF' };
 
 let media = null;
 let initialized = false;

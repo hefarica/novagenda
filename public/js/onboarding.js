@@ -45,7 +45,7 @@ function routinesStep() {
   const titles = new Set(state.routines.map((routine) => String(routine.title || '').toLowerCase()));
   const loaded = BASE_TITLES.filter((title) => titles.has(title.toLowerCase()));
   return `
-    <p class="muted">Cargar la rutina P95 base crea <b>6 rutinas probadas</b> (plan diario, foco, inbox, cierre, revisión semanal y mensual) con horas y resultados esperados. Puedes editarlas o borrarlas después.</p>
+    <p class="muted">Cargar la rutina base crea <b>6 rutinas probadas</b> (plan diario, foco, inbox, cierre, revisión semanal y mensual) con horas y resultados esperados. Puedes editarlas o borrarlas después.</p>
     <div class="system-list">
       ${BASE_TITLES.map((title) => {
         const exists = loaded.includes(title);
@@ -57,7 +57,7 @@ function routinesStep() {
     </div>
     <div class="chips">
       <button type="button" class="primary" data-wizard-load-base ${loaded.length === BASE_TITLES.length ? 'disabled' : ''}>
-        ${loaded.length ? `Cargar las ${BASE_TITLES.length - loaded.length} que faltan` : '⚡ Cargar rutina P95 base en 1 clic'}
+        ${loaded.length ? `Cargar las ${BASE_TITLES.length - loaded.length} que faltan` : '⚡ Cargar rutina base en 1 clic'}
       </button>
       <button type="button" class="ghost" data-nav="routines">Ver mis rutinas</button>
     </div>
@@ -266,7 +266,7 @@ async function testChannel(key, button) {
   setBusy(button, true, 'Enviando');
   try {
     const path = key === 'whatsapp' ? '/api/whatsapp/test' : '/api/telegram/test';
-    await api.post(path, { text: 'Prueba de configuración de Agenda Copilot P95' }, { timeoutMs: 25000 });
+    await api.post(path, { text: 'Prueba de configuración de NOVAGENDA' }, { timeoutMs: 25000 });
     if (status) status.textContent = '✓ Mensaje de prueba aceptado por el canal.';
     toast('Prueba enviada', 'ok');
   } catch (error) {

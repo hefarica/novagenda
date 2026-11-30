@@ -1,0 +1,4 @@
+# Copia este archivo como novagenda.url y deja solo una URL.
+# Si existe, el lanzador de escritorio abre esa URL (por ejemplo el VPS)
+# en modo ventana, sin arrancar el servidor local.
+https://agenda.tudominio.com

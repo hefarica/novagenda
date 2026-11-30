@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Smoke test de Agenda Copilot P95 (t6): arranca el servidor real con DATA_DIR
+ * Smoke test de NOVAGENDA (t6): arranca el servidor real con DATA_DIR
  * y puerto temporales y ejerce 12 flujos críticos de punta a punta.
  *
  * Uso: node scripts/smoke.mjs
@@ -157,7 +157,7 @@ await check('3. POST /api/assistant HOY responde en español', async () => {
   const response = await api('POST', '/api/assistant', { text: 'HOY' });
   assert(response.status === 200, `status=${response.status}`);
   const reply = String(response.json?.reply || '');
-  assert(reply.includes('AGENDA COPILOT'), reply.slice(0, 160));
+  assert(reply.includes('NOVAGENDA'), reply.slice(0, 160));
   return reply.split('\n')[0];
 });
 
@@ -272,7 +272,7 @@ await check('11. Métricas (14 campos) y backup/restore', async () => {
 await check('12. Simulador de canales, webhook genérico y señales (dry-run)', async () => {
   const simulated = await api('POST', '/api/channels/simulate', { text: 'HOY' });
   assert(simulated.status === 200, `simulate=${simulated.status} ${simulated.text.slice(0, 160)}`);
-  assert(String(simulated.json.reply || '').includes('AGENDA COPILOT'), 'sin reply del simulador');
+  assert(String(simulated.json.reply || '').includes('NOVAGENDA'), 'sin reply del simulador');
 
   const inbound = await api('POST', '/api/webhooks/generic', { text: 'HOY', id: 'smoke-generic-1' });
   assert(inbound.status === 200, `generic=${inbound.status} ${inbound.text.slice(0, 160)}`);
@@ -370,6 +370,31 @@ await check('17. /api/health lista los módulos nuevos (oficina, docs, viajes, a
     assert(modules.includes(name), `falta módulo ${name} en ${modules.join(',')}`);
   }
   return `módulos=${modules.length}`;
+});
+
+/* 18. Voz en tiempo real: capacidades y flag */
+await check('18. Voz: capabilities y activación controlada por feature flag', async () => {
+  const off = await api('GET', '/api/voice/capabilities');
+  assert(off.status === 200 && off.json.transport === 'websocket', `capabilities=${off.status}`);
+  assert(off.json.capabilities?.bargeIn === true, 'barge-in no declarado');
+  assert(off.json.feature === 'off', `feature inicial=${off.json.feature}`);
+  const enabled = await api('POST', '/api/features/voice_realtime', { mode: 'on' });
+  assert(enabled.status === 200, `activar=${enabled.status}`);
+  try {
+    const on = await api('GET', '/api/voice/capabilities');
+    assert(on.status === 200 && on.json.feature === 'on', `feature on=${on.json.feature}`);
+  } finally {
+    await api('POST', '/api/features/voice_realtime', { mode: 'off' });
+  }
+  return 'transport=websocket · bargeIn=true · flag restaurado';
+});
+
+/* 19. Voz: métricas disponibles */
+await check('19. Voz: métricas de turno disponibles', async () => {
+  const metrics = await api('GET', '/api/voice/metrics');
+  assert(metrics.status === 200 && metrics.json.ok === true, `metrics=${metrics.status}`);
+  assert(Number.isFinite(metrics.json.turns), 'turns no numérico');
+  return `turns=${metrics.json.turns} bargeIns=${metrics.json.bargeIns}`;
 });
 
 const failed = results.filter((result) => !result.ok);

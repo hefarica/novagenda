@@ -1,0 +1,61 @@
+# NOVAGENDA — VPS con HTTPS automático.
+# Ejecutar desde deploy/:
+#   docker compose -f docker-compose.vps.yml --env-file .env.vps up -d --build
+services:
+  agenda:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: novagenda:latest
+    container_name: novagenda
+    restart: unless-stopped
+    env_file:
+      - .env.vps
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      APP_HOST: 0.0.0.0
+      HOST: 0.0.0.0
+      APP_AUTH: "on"
+      DATA_DIR: /app/data
+      TIMEZONE: ${TIMEZONE:-America/Bogota}
+    volumes:
+      - ./data:/app/data
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "const http=require('node:http');const req=http.get({host:'127.0.0.1',port:3000,path:'/api/health',timeout:4000},(res)=>{res.resume();res.on('end',()=>process.exit(res.statusCode===200?0:1));});req.on('timeout',()=>{req.destroy();process.exit(1);});req.on('error',()=>process.exit(1));"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - novagenda_internal
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: novagenda-caddy
+    restart: unless-stopped
+    depends_on:
+      agenda:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    env_file:
+      - .env.vps
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - novagenda_internal
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  novagenda_internal:
+    driver: bridge

@@ -498,7 +498,7 @@ export async function loadBaseRoutines() {
   const existing = new Set(state.routines.map((routine) => normalize(routine.title)));
   const pending = BASE_ROUTINES.filter((routine) => !existing.has(normalize(routine.title)));
   if (!pending.length) {
-    toast('La rutina P95 base ya está cargada.', 'ok');
+    toast('La rutina base ya está cargada.', 'ok');
     return;
   }
   const button = $('#routineBaseBtn');
@@ -535,7 +535,7 @@ export async function loadBaseRoutines() {
       failures.push(`${routine.title}: ${error?.message || 'error'}`);
     }
   }
-  if (button) { button.disabled = false; button.textContent = '⚡ Cargar rutina P95 base'; }
+  if (button) { button.disabled = false; button.textContent = '⚡ Cargar rutina base'; }
   if (created) toast(`Rutina P95 base: ${created} creada(s)`, 'ok');
   if (failures.length) toast(`No se pudieron crear ${failures.length}: ${failures[0]}`, 'err');
   await refreshAll();

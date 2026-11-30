@@ -1,5 +1,5 @@
 /**
- * Utilidades de test de Agenda Copilot P95.
+ * Utilidades de test de NOVAGENDA.
  *
  * REGLA DE ORO: `createTempDataDir()` debe llamarse ANTES de importar
  * `lib/store.mjs` (o cualquier módulo que lo importe). Nunca se prueba contra
@@ -64,6 +64,8 @@ export async function startTestApp(options = {}) {
   const { createApp } = await importLib('lib/http/app.mjs');
   const app = await createApp(options);
   const server = http.createServer(app.handler);
+  const { attachVoiceSocket } = await importLib('lib/voice/socket.mjs');
+  attachVoiceSocket(server, { log: () => {} });
   // Mismos timeouts que server.mjs (el keep-alive real del lanzamiento).
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;

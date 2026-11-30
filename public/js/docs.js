@@ -550,7 +550,7 @@ async function sendDoc() {
       const result = await api.post(`/api/docs/${encodeURIComponent(pendingDocId)}/send-email`, {
         to: recipients,
         subject: subject || 'Documento adjunto',
-        body: body || 'Te adjunto el documento generado desde Agenda Copilot.'
+        body: body || 'Te adjunto el documento generado desde NOVAGENDA.'
       });
       if (isAutonomousSend(result)) { showAutonomous(result); return; }
       if (isPendingApproval(result)) { showPendingApproval(result); return; }

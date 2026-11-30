@@ -304,7 +304,7 @@ export function initAssistant() {
   if (!messages.length) {
     messages = [{
       role: 'bot',
-      text: 'Soy tu Agenda Copilot. Puedo agendar, reprogramar, capturar, darte el balance del día y proteger bloques de foco. Todo lo que ejecute queda en la traza de acciones.',
+      text: 'Soy NOVAGENDA. Puedo agendar, reprogramar, capturar, darte el balance del día y proteger bloques de foco. Todo lo que ejecute queda en la traza de acciones.',
       meta: 'motor determinista garantizado',
       at: timeNow()
     }];

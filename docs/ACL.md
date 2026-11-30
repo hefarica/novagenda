@@ -1,6 +1,6 @@
 # ACL y etiquetas de seguridad
 
-Un documento o dato de Agenda Copilot P95 puede etiquetarse como **público**,
+Un documento o dato de NOVAGENDA puede etiquetarse como **público**,
 **interno** o **reservado**. La política ACL decide si puede salir por un canal
 a una lista de destinatarios y con qué nivel de aprobación. El objetivo es que
 un contenido reservado **nunca** llegue a un tercero sin confirmación explícita.

@@ -27,7 +27,7 @@ async function downloadBackup() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `agenda-copilot-${String(data.generatedAt || new Date().toISOString()).slice(0, 10)}.json`;
+    link.download = `novagenda-${String(data.generatedAt || new Date().toISOString()).slice(0, 10)}.json`;
     link.rel = 'noopener';
     document.body.appendChild(link);
     link.click();
@@ -94,7 +94,7 @@ async function restoreBackup(event) {
     try { parsed = JSON.parse(text); } catch { throw new Error('El archivo no es JSON válido.'); }
     const data = parsed && typeof parsed === 'object' && parsed.data ? parsed.data : parsed;
     if (!data || !Array.isArray(data.agenda) || !data.settings) {
-      throw new Error('No parece una copia completa de Agenda Copilot (faltan agenda/settings).');
+      throw new Error('No parece una copia completa de NOVAGENDA (faltan agenda/settings).');
     }
     const counts = {
       agenda: data.agenda.length,

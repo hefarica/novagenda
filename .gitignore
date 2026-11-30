@@ -4,6 +4,10 @@
 !.env.example
 .master-key
 data/
+deploy/data/
+deploy/.env.vps
+deploy/backups/
+novagenda.url
 logs/
 *.log
 *.bak

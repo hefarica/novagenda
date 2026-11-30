@@ -1,5 +1,5 @@
 /* =========================================================================
-   Agenda Copilot P95 — estilos (crystal blue iOS)
+   NOVAGENDA — estilos (crystal blue iOS)
    Organización: 1) tokens 2) base 3) layout 4) navegación 5) tarjetas
    6) agenda 7) rutinas 8) asistente 9) integraciones 10) sistema
    11) diálogos 12) estados 13) accesibilidad 14) responsive
@@ -453,7 +453,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--cyan);outline-of
 .sim-line{border-radius:10px;padding:8px 10px;font-size:12.5px;background:rgba(37,123,229,.12);border:1px solid rgba(173,222,255,.2);white-space:pre-wrap}
 .sim-line.out{background:rgba(55,209,255,.10);border-color:rgba(90,200,255,.3)}
 
-/* ---------- 10. Sistema P95 ---------- */
+/* ---------- 10. Sistema NOVAGENDA ---------- */
 .p95-table{width:100%;border-collapse:collapse;font-size:12.5px}
 .p95-table th,.p95-table td{padding:8px 6px;text-align:left;border-bottom:1px solid rgba(170,220,255,.14)}
 .p95-table th{color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
@@ -1609,3 +1609,197 @@ select#officeMode{min-height:40px;border-radius:11px;padding:8px 12px;background
 .setup-gmail-help{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px}
 .setup-gmail-help[hidden]{display:none}
 .setup-gmail-help a{color:var(--cyan);font-weight:600}
+
+/* Control de voz de Jarvis en el header (t56) */
+.ha-voice{
+  display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:5px 10px;
+  border-radius:10px;border:1px solid color-mix(in srgb,var(--led) 42%,transparent);
+  background:color-mix(in srgb,var(--led) 12%,transparent);
+  color:var(--led);font:inherit;font-size:11px;font-weight:700;line-height:1;
+  white-space:nowrap;cursor:pointer;transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease;
+}
+.ha-voice svg{width:14px;height:14px;flex:0 0 14px;fill:currentColor;overflow:visible}
+.ha-voice .ha-voice-wave{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;opacity:.28;transition:opacity .18s ease}
+.ha-voice:hover{background:var(--accent-soft);color:var(--text);transform:translateY(-1px)}
+.ha-voice[aria-pressed="true"]{
+  background:var(--accent-soft);border-color:color-mix(in srgb,var(--led) 55%,transparent);color:var(--led);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--led) 12%,transparent),0 0 12px color-mix(in srgb,var(--led) 22%,transparent);
+}
+.ha-voice[aria-pressed="true"] .ha-voice-wave{opacity:1}
+.ha-voice:focus-visible{outline:2px solid var(--led);outline-offset:2px}
+.ha-voice:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.ha-voice-text{display:inline-block}
+@media (max-width:720px){
+  .ha-voice{padding:4px 7px;font-size:10px;gap:4px}
+  .ha-voice svg{width:13px;height:13px;flex-basis:13px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ha-voice,.ha-voice .ha-voice-wave{transition:none}
+}
+
+/* Conversación fluida de Jarvis (t64) */
+.ha-converse{
+  display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 10px;
+  border-radius:10px;border:1px solid color-mix(in srgb,var(--cyan) 45%,transparent);
+  background:color-mix(in srgb,var(--cyan) 10%,transparent);
+  color:var(--cyan);font:inherit;font-size:11px;font-weight:700;line-height:1;
+  white-space:nowrap;cursor:pointer;transition:background .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.ha-converse svg{width:14px;height:14px;flex:0 0 14px;fill:currentColor;overflow:visible}
+.ha-converse:hover{background:var(--accent-soft);color:var(--text);transform:translateY(-1px)}
+.ha-converse:focus-visible{outline:2px solid var(--led);outline-offset:2px}
+.ha-converse.active{
+  color:var(--led);border-color:color-mix(in srgb,var(--led) 62%,transparent);
+  background:color-mix(in srgb,var(--led) 14%,transparent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--led) 12%,transparent),0 0 18px color-mix(in srgb,var(--led) 22%,transparent);
+}
+.ha-convo-bar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 0;padding:5px 8px;
+  border-radius:9px;background:var(--panel-soft);color:var(--muted);font-size:10.5px;line-height:1.35;
+}
+.ha-convo-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 3px color-mix(in srgb,var(--muted) 10%,transparent)}
+.ha-convo-bar.listening .ha-convo-dot{background:var(--led);box-shadow:0 0 0 3px color-mix(in srgb,var(--led) 14%,transparent);animation:haConvoPulse 1.4s ease-in-out infinite}
+.ha-convo-bar.thinking .ha-convo-dot{background:var(--cyan);animation:haConvoBlink .9s ease-in-out infinite}
+.ha-convo-bar.speaking .ha-convo-dot{background:var(--cyan);animation:haConvoPulse .8s ease-in-out infinite}
+.ha-convo-bar.fallback .ha-convo-dot{background:var(--red)}
+.ha-convo-hint{min-width:90px;flex:1 1 130px;color:var(--muted-2)}
+.ha-convo-actions{display:inline-flex;gap:4px;margin-left:auto}
+.ha-convo-actions button{font-size:10px;padding:2px 5px;min-height:24px}
+.ha-convo-actions button:disabled{opacity:.45;cursor:not-allowed}
+.home-agent.collapsed .ha-convo-bar{display:none}
+.ha-delegation{
+  margin:3px 0 2px;padding:9px 10px;border-radius:11px;background:var(--panel-soft);
+  display:grid;gap:5px;font-size:11px;
+}
+.ha-delegation-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ha-delegation-head strong{font-size:12px}
+.ha-delegation p{margin:0;color:var(--muted);font-size:11px;line-height:1.4}
+.ha-delegation-note{color:var(--muted-2)!important;font-size:10.5px!important}
+.ha-delegation .textbutton{justify-self:start;font-size:10.5px;padding:1px 0}
+@keyframes haConvoPulse{50%{box-shadow:0 0 0 6px transparent}}
+@keyframes haConvoBlink{50%{opacity:.35}}
+@media (max-width:720px){
+  .ha-converse{min-height:36px;padding:6px 8px;font-size:10.5px}
+  .ha-head-actions{flex-wrap:wrap;justify-content:flex-end;gap:5px}
+  .ha-live{display:none}
+  .ha-convo-hint{flex-basis:100%}
+  .ha-convo-actions{margin-left:0}
+  #homeAgentPanel .ha-head{flex-wrap:wrap}
+  #homeAgentPanel .ha-head > div:first-child{flex:1 1 100%;min-width:0}
+  #homeAgentPanel .ha-head h2{font-size:16px;line-height:1.2}
+  #homeAgentPanel .ha-head-actions{flex:1 1 100%;justify-content:flex-start;margin-top:2px}
+  #homeAgentPanel .ha-head-actions .ha-live{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .ha-converse,.ha-converse:hover{transition:none;transform:none}
+  .ha-convo-bar .ha-convo-dot{animation:none!important}
+}
+
+/* Autopiloto de correo (t67) */
+.email-autopilot-card{margin-top:16px}
+.autopilot-instruction{padding:11px 13px;border-radius:13px;background:var(--panel-soft);display:grid;gap:3px;margin-bottom:10px}
+.autopilot-instruction b{font-size:13px}
+.autopilot-instruction .hint{margin:0}
+.autopilot-scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:11px;background:color-mix(in srgb,var(--cyan) 7%,transparent);margin-bottom:10px}
+.autopilot-scope .hint{flex:1 1 240px;margin:0}
+.autopilot-scope .primary{padding:5px 9px;font-size:11px}
+.autopilot-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.autopilot-max{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+.autopilot-max input{width:72px;min-height:30px;padding:4px 6px;border-radius:8px;border:1px solid var(--line-soft);background:var(--panel-soft);color:var(--text)}
+.autopilot-max input:focus-visible{outline:2px solid var(--led);outline-offset:1px}
+.autopilot-toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.autopilot-toggle-label{font-size:12px;font-weight:600}
+.autopilot-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:4px 0 10px}
+.autopilot-stats>span{padding:8px 9px;border-radius:10px;background:var(--panel-soft);display:grid;gap:1px;min-width:0}
+.autopilot-stats b{font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.autopilot-stats small{font-size:9.5px;color:var(--muted);line-height:1.25}
+.autopilot-result,.autopilot-error,.autopilot-privacy{margin:7px 0 0;font-size:11.5px;line-height:1.45;padding:8px 10px;border-radius:10px;background:var(--panel-soft)}
+.autopilot-error{color:var(--red)}
+.autopilot-result{border-left:3px solid var(--cyan)}
+.autopilot-privacy{color:var(--muted)}
+.autopilot-privacy b{color:var(--text)}
+.google-scopes{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.google-scopes .hint{flex:1 1 220px;margin:0}
+.ha-autopilot{
+  display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:9.5px;color:var(--cyan);
+  background:transparent;border:0;padding:0 2px;cursor:pointer;white-space:nowrap;
+}
+.ha-autopilot i{width:5px;height:5px;border-radius:50%;background:var(--led);box-shadow:0 0 7px var(--led)}
+.ha-autopilot.warning{color:var(--red)}
+.ha-autopilot.warning i{background:var(--red);box-shadow:0 0 7px var(--red)}
+.ha-autopilot[hidden]{display:none}
+.ha-autopilot:focus-visible{outline:2px solid var(--led);outline-offset:3px;border-radius:4px}
+@media (max-width:800px){
+  .autopilot-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .autopilot-stats>span:last-child{grid-column:1/-1}
+  .autopilot-controls{align-items:flex-start}
+}
+@media (max-width:700px){
+  .autopilot-controls{display:grid;grid-template-columns:1fr}
+  .autopilot-controls .row-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
+  .autopilot-controls .row-actions button{width:100%}
+  .autopilot-toggle{justify-self:start}
+}
+@media (prefers-reduced-motion:reduce){
+  .autopilot-toggle .switch span{transition:none}
+}
+
+/* ---------- 20. Identidad NOVAGENDA ---------- */
+:root{
+  --ng-deep:#04101F;
+  --ng-blue:#1F6FF3;
+  --ng-cyan:#42D9FF;
+  --ng-text:#EAF4FF;
+  --ng-muted:#9FB7D4;
+}
+.brand-strip{display:flex;align-items:center;margin:0 0 3px 2px;padding:0 2px;position:relative;z-index:2}
+.brand-head{display:inline-flex;align-items:center;gap:7px;margin:0;line-height:1;border-radius:12px;text-decoration:none;padding:1px 5px 1px 1px}
+.brand-mark{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:linear-gradient(145deg,rgba(66,217,255,.14),rgba(31,111,243,.08));box-shadow:0 0 0 1px rgba(66,217,255,.2),0 4px 14px rgba(0,0,0,.12)}
+.brand-mark img{display:block;width:26px;height:26px;filter:drop-shadow(0 0 8px rgba(66,217,255,.5))}
+.brand-mark .brand-mark-light{display:none;filter:none}
+.brand-copy{display:flex;align-items:center}
+.brand-wordmark{font-family:"Segoe UI Variable Display","Segoe UI Light",Arial,sans-serif;font-size:20px;font-weight:300;letter-spacing:.28em;line-height:1;color:var(--ng-cyan);text-shadow:0 0 12px rgba(66,217,255,.55),0 0 26px rgba(66,217,255,.22)}
+.brand-wordmark span{color:var(--ng-cyan);font-weight:400}
+.brand-tagline{display:none}
+.brand-head:hover{text-decoration:none}
+.brand-head:hover .brand-mark{box-shadow:0 0 0 1px rgba(66,217,255,.45),0 0 22px rgba(66,217,255,.22)}
+.brand-head:hover .brand-wordmark{text-shadow:0 0 18px rgba(66,217,255,.8),0 0 32px rgba(66,217,255,.35)}
+.brand-logo{display:block;width:auto;height:34px;filter:drop-shadow(0 2px 12px rgba(66,217,255,.2));transition:filter .2s ease,transform .2s ease}
+.brand-head:hover .brand-logo{filter:drop-shadow(0 0 16px rgba(66,217,255,.42));transform:translateY(-1px)}
+.drawer-head .brand-lockup{display:inline-flex;align-items:center;line-height:0;border-radius:12px;text-decoration:none}
+.brand-lockup img{display:block;width:auto;height:38px}
+.drawer-head .brand-lockup:hover{filter:drop-shadow(0 0 12px rgba(66,217,255,.35))}
+.auth-logo{display:block;width:min(230px,72%);height:auto;margin:0 auto 2px}
+.auth-card{position:relative}
+#view-home{position:relative;isolation:isolate}
+#view-home::before{
+  content:"";position:absolute;z-index:-1;top:-24px;left:-28px;right:-28px;height:430px;
+  background:url('/assets/novagenda-cover.svg') center top/cover no-repeat;
+  opacity:.2;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.75) 48%,transparent 100%);
+  mask-image:linear-gradient(to bottom,#000 0%,rgba(0,0,0,.75) 48%,transparent 100%);
+  animation:ngWaves 30s ease-in-out infinite alternate;
+}
+@keyframes ngWaves{
+  from{transform:translate3d(-1.2%,0,0) scale(1.03)}
+  to{transform:translate3d(1.2%,-1.2%,0) scale(1.07)}
+}
+.icon-btn:hover,.icon-btn:focus-visible,.drawer-nav button:hover,.bottom-nav button:hover{
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ng-cyan) 34%,transparent),0 0 18px color-mix(in srgb,var(--ng-cyan) 20%,transparent);
+}
+@media (max-width:720px){
+  .brand-logo{height:27px}
+  .brand-strip{margin:0 0 2px -2px;padding:0}
+  .brand-head{gap:7px;padding:2px 4px 2px 2px}
+  .brand-mark{width:27px;height:27px;border-radius:8px}
+  .brand-mark img{width:24px;height:24px}
+  .brand-wordmark{font-size:15px;letter-spacing:.22em;font-weight:300}
+  .brand-tagline{display:none}
+  .drawer-head .brand-lockup img{height:34px}
+  .auth-logo{width:min(200px,78%)}
+  #view-home::before{height:340px;opacity:.16}
+}
+@media (prefers-reduced-motion:reduce){
+  .brand-logo,.brand-head:hover .brand-logo{transition:none;transform:none}
+  #view-home::before{animation:none}
+}

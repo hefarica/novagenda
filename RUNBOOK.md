@@ -1,4 +1,4 @@
-# RUNBOOK — Agenda Copilot P95 (operación local verificada)
+# RUNBOOK — NOVAGENDA (operación local verificada)
 
 > Regla de oro del proyecto: **nunca se importa el store ni se prueba contra el dato real; `DATA_DIR` primero.**
 > Toda prueba (`npm test`, `npm run smoke`, selfchecks) fija un `DATA_DIR` temporal antes de importar cualquier módulo.
@@ -40,13 +40,12 @@ En Windows también puedes usar `START_WINDOWS.bat` (o `scripts/setup.ps1` para 
 ## 4. Calidad: qué ejecutar antes de tocar producción
 
 ```bash
-npm run check        # node --check de TODO lib/**, server.mjs, start.mjs, scripts/**, tests/** (210 archivos)
+npm run check        # node --check de TODO lib/**, server.mjs, start.mjs, scripts/**, tests/** (390 archivos)
 node scripts/check-secrets.mjs   # escaneo de secretos (también corre en CI)
-npm test             # 73 tests node --test + set dorado 60/60 + autocheques (agenda 35, canales 211, LLM 32,
-                     # viajes 35, documentos 31, oficina 53, avisos 18, hilos, MCP, research, lingo 21,
-                     # acl 37, features 11) + guardia del dato
+npm test             # suite completa node --test (voz, multiagente, memoria, REA) + set dorado 60/60
+                     # + autocheques + guardia del dato
 node scripts/golden.mjs          # solo el set dorado (60 casos, resumen por categoría, exit code)
-npm run smoke        # servidor real con DATA_DIR/puerto temporales: 17 flujos críticos PASS/FAIL
+npm run smoke        # servidor real con DATA_DIR/puerto temporales: 19 flujos críticos PASS/FAIL
 node scripts/theme-check.mjs --base=<url> --cdp=<chrome-cdp>   # tema claro/oscuro y contraste AA
 ```
 
@@ -155,7 +154,7 @@ crea el primer usuario con el `APP_SETUP_TOKEN` configurado.
 ## 12. Checklist de lanzamiento local
 
 1. `npm run check` y `npm test` en verde (incluye guardia del dato real antes/después).
-2. `npm run smoke` 17/17 PASS.
+2. `npm run smoke` 19/19 PASS.
 3. `node start.mjs` → URL impresa, `/api/health` 200, PWA instalable.
 4. Crear 3 rutinas desde onboarding; crear/mover/cancelar una cita con confirmación.
 5. Backup descargado y restore probado sobre una copia (nunca sobre el dato real sin copia).
@@ -366,13 +365,11 @@ se conservan como red de seguridad.
   1. **0 envíos sin aprobación** (gmail/canales/documentos nacen `pending`; ejecución única).
   2. **`ledger verify` íntegro** (cadena SHA-256 sin manipulación) y acciones `proposal.created/approved/executed`.
   3. **0 fugas ACL** (reservado→externo bloqueado sin confirmación; `docId` manda sobre `label`).
-  4. **Suite y smoke verdes**: `npm test` (73 tests + 60 golden + autocheques + integridad) y `npm run smoke` 17/17.
+  4. **Suite y smoke verdes**: `npm test` (suite completa + 60 golden + autocheques + integridad) y `npm run smoke` 19/19.
   5. **Contraste AA en tema claro**: 12 combinaciones ≥4.5:1.
-- **Lanzamiento v5 verificado** (2026-10-28): `http://127.0.0.1:3000`, 236 rutas, 19 módulos
-  (16 + features + lingo + acl), features off, `mode=asistido`, `allowAutonomousOutbound=false`,
-  `allowDirectSend=false`. Endpoints nuevos 200 (`/api/features*`, `/api/lingo*`, `/api/acl/*`). Datos intactos
-  (12 citas, 2 inbox, 6 rutinas, 4 reuniones, 2 OKR; títulos 12/12; sin fixtures). Backup:
-  `data/backups/pre-relanzamiento-v5-2026-10-28_10-45-21/`.
+- **Verificación actual (2026-11-30)**: `http://127.0.0.1:3000`, **416 rutas**, **48 módulos**,
+  `voice_realtime=off`, `multi_agent=off`. Gates: **433/433** check, **19/19** smoke,
+  integridad PASS; pruebas de voz, multiagente, memoria y lenguaje natural incluidas.
 
 
 ## 25. Laboratorio de funciones y patrón visual único (2026-10-28)
@@ -1832,7 +1829,7 @@ se conservan como red de seguridad.
   el botón del Inicio y Ajustes.
 - `GET /api/setup/overview`: estado real de LLM, correo, Google, Telegram,
   WhatsApp, MCP, estilo y avisos; progreso; equipo; presets y redirect URIs.
-- `POST /api/setup/assist`: Camila responde con el estado (LLM si está
+- `POST /api/setup/assist`: Jarvis responde con el estado (LLM si está
   configurado, guion determinista si no). No recibe secretos.
 - Presets: Gmail/Outlook/Yahoo/iCloud/Zoho, DeepSeek/OpenAI/Ollama y
   Desktop Commander/Playwright. El correo detecta el proveedor por dominio y
@@ -1857,7 +1854,7 @@ se conservan como red de seguridad.
 
 - Proyecto: `agenda-copilot-p95` (número 193663472640).
 - APIs habilitadas: Calendar, Gmail, Drive.
-- Cliente OAuth web: **Agenda Copilot P95 Web**.
+- Cliente OAuth web: **NOVAGENDA Web**.
 - URIs de retorno: `http://127.0.0.1:3000/api/auth/google/callback` y
   `http://localhost:3000/api/auth/google/callback`.
 - Pantalla de consentimiento en **Prueba** con el usuario
@@ -1918,12 +1915,12 @@ se conservan como red de seguridad.
 - `HOY` sigue respondiendo con el resumen determinista. `npm test` PASS.
 - PID 10756, 341 rutas; sin cambio de service worker.
 
-## 127. Camila en Inicio, dictado local y fondo 3D (2026-10-30)
+## 127. Jarvis en Inicio, dictado local y fondo 3D (2026-10-30)
 
 - **Micrófono:** la causa del `not-allowed` era `Permissions-Policy:
   microphone=()`. Ahora el servidor envía `microphone=(self)`. Sin ese cambio,
   ningún permiso del navegador podía habilitar la grabación.
-- **Panel Camila:** ocupa la columna derecha del hero de Inicio, en la misma
+- **Panel Jarvis:** ocupa la columna derecha del hero de Inicio, en la misma
   fila que el Índice P95; `Top 3 de hoy` queda como detalle desplegable dentro
   del panel. Usa `POST /api/agent/command` y el mismo agente de Chief of Staff.
 - **Dictado local:** `MediaRecorder` → `POST /api/voice/transcribe` →
@@ -1951,11 +1948,82 @@ se conservan como red de seguridad.
   - documento: LLM → DOCX con secciones.
   - código: plan → archivos → ZIP; no se ejecuta. Si falta un archivo se marca
     como borrador parcial.
-- Camila recibe `organizationSummary()` en sus hechos y responde por los
+- Jarvis recibe `organizationSummary()` en sus hechos y responde por los
   equipos/roles desde cualquier canal.
 - Genspark público respondió **403** sin sesión; no se usaron credenciales.
   La implementación es propia, basada en el patrón brief → guion → PPTX.
 - Pruebas: presentación real 8 slides/33 KB, documento DOCX, código ZIP de 6
   archivos; UI Organización/Estudio 10/10.
-- PID 27472, 352 rutas, service worker `2026-10-30.123`.
+- Estado actual: 416 rutas / 48 módulos, service worker
+  `2026-10-30.150` (más abajo, §129, está la verificación de release).
 
+
+## 129. Verificación de release (2026-11-30)
+
+**App real:** http://127.0.0.1:3000 · versión 1.1.0 · **416 rutas / 48 módulos** ·
+`voice_realtime=off`, `multi_agent=off`; 12 features `on`.
+**Service worker:** `2026-10-30.150`.
+**Servicio 8765:** PID 15756 (`python -m engine.launcher --port 8765`), `OrgDNA-Local/1.0`,
+`GET /` → 200, 107.392 B, sha256 `e42d2ce2…9849f3c`; **solo lectura**, sin escrituras.
+
+### Gates ejecutados
+
+| Comando | Resultado |
+|---|---|
+| `npm run check` | **433/433** |
+| `npm test` | suite completa + set dorado **60/60** + autocheques + integridad PASS |
+| `npm run smoke` | **19/19** |
+| `npm run verify:studio` (3000) | **10/10** (24 perfiles, 4 equipos, 5 encargos) |
+| `npm run verify:motion` (3000) | **19/19** |
+| `npm run verify:voice` | **10/10** (Whisper local) |
+| `node scripts/verify-theme.mjs` (3000) | **33/33** |
+| `node scripts/verify-studio-sandbox.mjs` | **28/28** |
+| `node scripts/verify-studio-queue.mjs` | **10/10** |
+| `node scripts/verify-studio-ui.mjs <temp>` | **33/33** (presets, QA, sandbox, conectores) |
+
+La primera pasada de `npm test` coincidió con ediciones concurrentes de
+`lib/agenda/selfcheck.mjs` y `lib/agent/prompts.mjs` (mtime 00:51–00:52); al repetirla
+con el árbol estable dio **exit 0** (los selfchecks y el golden también pasan por
+separado). No se tocó ningún módulo para “arreglar” el test.
+
+### Descargas reales (solo GET)
+
+- **PPTX** de presentación: 33.554 B, ZIP OOXML con `[Content_Types].xml`, `_rels/.rels`,
+  `ppt/presentation.xml` y **8 diapositivas**; MIME correcto.
+- **DOCX**: 8.060 B, OOXML con `word/document.xml`.
+- **ZIP de código**: 5.263 B, 6 entradas con `README.md`.
+- **PPTX directo de /api/docs**: mismo tamaño y válido.
+
+### Limitaciones reales
+
+1. Los **5 encargos reales** son anteriores a los presets (t50) y al sandbox/QA (t52):
+   están `done` y descargan bien, pero **no** tienen `preset/visual/preview` ni
+   `qa/sandbox/publishable`. El pipeline nuevo se verificó en instancia temporal:
+   presentación con preset `creativo` + visual/preview + QA `pass` + `publishable=true`;
+   código con `sandbox=passed`, QA `pass` y `publishable=true`.
+2. La app real tiene features **todas encendidas** y `allowAutonomousOutbound=true`; la
+   autonomía solo actúa en modo `total`/`autónomo` con riesgo ≤2, contacto conocido y
+   nunca N3. El modo actual es `asistido`.
+3. `scripts/check-secrets.mjs` marca **fixtures de test** (`sk-fixture-…` y una clave
+   privada falsa en `tests/integration/memory-files.test.mjs`), no secretos de
+   producción. El escaneo de 12 respuestas de API y logs locales dio **0 patrones** de
+   claves reales (los campos `auth`, `vault[].secret` y `p95Components[].key` son
+   metadatos/booleanos).
+4. No se reinició la app real ni se escribió en `data/` ni en 8765 durante t54.
+
+
+### Cierre estable de la verificación
+
+La verificación se repitió después de la última edición del árbol y del reinicio de
+3000 (**416 rutas / 48 módulos**, service worker **2026-10-30.150**). Resultados
+de esa pasada final:
+
+- `npm run check` **433/433**; `npm test` **exit 0** (suite completa + 60/60 golden +
+  autocheques + integridad PASS); `npm run smoke` **19/19**.
+- `verify:studio` **10/10**; `verify:motion` **19/19**; `verify:voice` **10/10**;
+  `verify-theme` **33/33**; `verify-studio-sandbox` **28/28**; `verify-studio-queue` **10/10**.
+- Descargas reales repetidas: PPTX 33.554 B / 8 diapositivas OOXML, DOCX 8.060 B,
+  ZIP 5.263 B; 8765 sigue en 200 con el mismo sha256 (`e42d2ce2…9849f3c`).
+- Primera pasada de `npm test` había coincidido con ediciones concurrentes de otros
+  módulos (selfcheck/prompts); al estabilizarse el árbol y reiniciarse la app, la
+  pasada final dio verde. No se modificó ningún módulo para “arreglar” el test.

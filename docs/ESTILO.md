@@ -1,6 +1,6 @@
 # Estilo propio («como yo») e identidad multicorreo
 
-Este documento cubre dos piezas de Agenda Copilot P95:
+Este documento cubre dos piezas de NOVAGENDA:
 
 1. **Perfil de voz**: aprender cómo escribe Héctor (saludo, ritmo, firma,
    formalidad, muletillas) y redactar borradores que suenen a él, no a una

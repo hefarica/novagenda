@@ -292,7 +292,7 @@ async function checkNudgesNotify({ force = false } = {}) {
     for (const entry of fresh.slice(0, 3)) {
       const subjects = Array.isArray(entry.items) ? entry.items.map((item) => item.title || item.text).filter(Boolean) : [];
       const body = String(entry.text || entry.message || subjects.slice(0, 3).join(' · ') || 'Tienes un aviso nuevo').slice(0, 180);
-      const title = 'Agenda P95 · aviso';
+      const title = 'NOVAGENDA · aviso';
       if (document.hidden && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         try { new Notification(title, { body, tag: String(entry.id), icon: '/icons/icon-192.png' }); } catch { toast(body, 'warn'); }
       } else {

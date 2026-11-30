@@ -1,6 +1,6 @@
 # Avisos inteligentes (t16)
 
-> El “recordatorio inteligente” de Agenda Copilot: te avisa de lo que se te
+> El “recordatorio inteligente” de NOVAGENDA: te avisa de lo que se te
 > pasó, lo que falta, lo que llegó y lo que conviene priorizar **sin spamear y
 > sin sonar a bot**. Funciona sin LLM (plantillas naturales) y se enriquece con
 > el perfil `signals` cuando hay proveedor.

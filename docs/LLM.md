@@ -1,6 +1,6 @@
 # LLM y agente de agenda (t3)
 
-Documento del subsistema LLM de **Agenda Copilot P95**: proveedor principal por
+Documento del subsistema LLM de **NOVAGENDA**: proveedor principal por
 API, perfiles por workflow, autocompletado de campos, agente de agenda con
 herramientas deterministas, memoria, guardarraíles, control de costo y
 degradación garantizada.

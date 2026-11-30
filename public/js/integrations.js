@@ -38,6 +38,8 @@ const SECRET_CATALOG = [
   { name: 'webhooks.generic.secret', label: 'Secreto del webhook genérico', group: 'webhooks', placeholder: 'cadena secreta' },
   { name: 'google.clientId', label: 'Google · Client ID', group: 'google', placeholder: '…apps.googleusercontent.com' },
   { name: 'google.clientSecret', label: 'Google · Client Secret', group: 'google', placeholder: 'GOCSPX-…' },
+  { name: 'google.translate.apiKey', label: 'Google · Translate API Key', group: 'google', placeholder: 'AIza…' },
+  { name: 'google.gemini.apiKey', label: 'Google · Gemini API Key', group: 'google', placeholder: 'AIza…' },
   { name: 'app.publicUrl', label: 'URL pública de la app', group: 'app', placeholder: 'https://mi-dominio' }
 ];
 
@@ -52,6 +54,14 @@ const channelResults = {};
 const simLog = [];
 let llmResult = null;
 let initialized = false;
+let autopilotView = null;
+let autopilotScheduler = null;
+let autopilotResult = null;
+let autopilotError = '';
+let autopilotLoading = false;
+
+const AUTOPILOT_INSTRUCTION = 'Revisar Gmail y agendar tareas antes de su vencimiento';
+const AUTOPILOT_OAUTH = '/api/auth/google/start?label=Personal&autopilot=1';
 
 /* ------------------------------ utilidades ------------------------------ */
 function secretInfo(name) {
@@ -607,7 +617,7 @@ async function sendChannelMessage() {
 
 async function testServerChannel(id, button) {
   setBusy(button, true, 'Probando');
-  const attempt = async (extra = {}) => api.post(`${channelPath(id)}/test`, { text: 'Prueba desde Agenda Copilot P95', ...extra }, { timeoutMs: 30000 });
+  const attempt = async (extra = {}) => api.post(`${channelPath(id)}/test`, { text: 'Prueba desde NOVAGENDA', ...extra }, { timeoutMs: 30000 });
   const promptForTarget = async () => {
     const prompt = id === 'telegram'
       ? { title: 'Probar Telegram', text: 'Chat id de destino. Escribe cualquier cosa al bot y usa el chat.id que aparece en getUpdates.', label: 'Chat id', value: '' }
@@ -752,10 +762,10 @@ async function testLegacyChannel(key, button) {
   if (target === null) return;
   setBusy(button, true, 'Enviando');
   const attempts = key === 'whatsapp'
-    ? [{ path: '/api/whatsapp/test', body: { to: target, text: 'Prueba desde Agenda Copilot P95' } }]
+    ? [{ path: '/api/whatsapp/test', body: { to: target, text: 'Prueba desde NOVAGENDA' } }]
     : key === 'telegram'
-      ? [{ path: '/api/telegram/test', body: { chatId: target, text: 'Prueba desde Agenda Copilot P95' } }]
-      : [{ path: '/api/gmail/send', body: { to: target, subject: 'Prueba Agenda Copilot P95', body: 'Mensaje de prueba del centro de integraciones.' } }];
+      ? [{ path: '/api/telegram/test', body: { chatId: target, text: 'Prueba desde NOVAGENDA' } }]
+      : [{ path: '/api/gmail/send', body: { to: target, subject: 'Prueba NOVAGENDA', body: 'Mensaje de prueba del centro de integraciones.' } }];
   let lastError = null;
   for (const attempt of attempts) {
     try {
@@ -775,6 +785,185 @@ async function testLegacyChannel(key, button) {
   renderChannels();
 }
 
+/* ------------------------- Autopiloto de correo ------------------------- */
+
+function autopilotDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function autopilotStateInfo() {
+  const settings = autopilotView?.settings || {};
+  const scope = autopilotView?.scope || {};
+  const scheduler = autopilotScheduler || {};
+  if (!autopilotView) return { key: 'loading', label: 'Cargando…', cls: 'off' };
+  if (!scope.hasGmailReadScope) return { key: 'needs_scope', label: 'Sin permiso', cls: 'off' };
+  if (!settings.enabled) return { key: 'paused', label: 'Pausado', cls: 'off' };
+  if (scheduler.status === 'error' || settings.lastError) return { key: 'error', label: 'Error', cls: 'bad' };
+  if (scheduler.status === 'running') return { key: 'running', label: 'Ejecutando', cls: 'warn' };
+  if (scheduler.workflowActive === false) return { key: 'paused', label: 'Pausado', cls: 'off' };
+  return { key: 'active', label: 'Activo', cls: 'ok' };
+}
+
+function autopilotStats() {
+  const report = autopilotResult || autopilotScheduler?.lastReport || null;
+  const counters = autopilotScheduler?.counters || {};
+  const tasks = Array.isArray(report?.tasks) ? report.tasks : [];
+  const proposals = Array.isArray(report?.proposals) ? report.proposals.length : 0;
+  return {
+    messages: Number(report?.messages ?? counters.messages ?? 0),
+    proposals,
+    created: tasks.filter((task) => task && (task.taskId || task.id)).length,
+    scheduled: tasks.filter((task) => task && task.eventId).length,
+    lastRun: autopilotScheduler?.lastRunAt || autopilotView?.settings?.lastRunAt || report?.lastRunAt || null
+  };
+}
+
+function renderAutopilot() {
+  const body = $('#emailAutopilotBody');
+  const tag = $('#emailAutopilotState');
+  if (!body) return;
+  if (!autopilotView) {
+    if (tag) { tag.textContent = autopilotError ? 'No disponible' : '—'; tag.className = `tag ${autopilotError ? 'bad' : 'off'}`; }
+    body.innerHTML = autopilotError
+      ? `<div class="unavailable"><b>Autopiloto de correo no disponible</b><p class="hint">${esc(autopilotError)}</p><button type="button" class="ghost small" data-autopilot-refresh>Reintentar</button></div>`
+      : '<p class="muted small">Cargando estado del autopiloto…</p>';
+    return;
+  }
+  const settings = autopilotView.settings || {};
+  const scope = autopilotView.scope || {};
+  const state = autopilotStateInfo();
+  const stats = autopilotStats();
+  const hasScope = scope.hasGmailReadScope === true;
+  const missingScopes = Array.isArray(scope.missingScopes) ? scope.missingScopes : [];
+  const needsFullReconnect = scope.needs_full_google_reconnect === true || missingScopes.length > 0;
+  const status = autopilotScheduler || {};
+  if (tag) { tag.textContent = state.label; tag.className = `tag ${state.cls}`; }
+  const actionError = autopilotError
+    ? `<p class="autopilot-error" role="alert">${esc(autopilotError)}</p>`
+    : '';
+  const result = autopilotResult
+    ? `<div class="autopilot-result" role="status"><b>${autopilotResult.dryRun === false ? 'Ejecución' : 'Dry-run'} completado.</b>
+        ${Number(autopilotResult.messages) || 0} correo(s) analizado(s), ${Array.isArray(autopilotResult.proposals) ? autopilotResult.proposals.length : 0} propuesta(s).
+        ${autopilotResult.dryRun === false ? '' : ' No se creó ninguna tarea ni evento.'}
+        ${autopilotResult.error ? `<span class="bad"> ${esc(autopilotResult.error)}</span>` : ''}</div>`
+    : '';
+  const lastError = status.status === 'error' && status.lastError
+    ? `<p class="autopilot-error" role="alert">Último error: ${esc(status.lastError)}</p>`
+    : '';
+  body.innerHTML = `
+    <div class="autopilot-instruction">
+      <p class="ha-eyebrow">INSTRUCCIÓN PERSISTENTE</p>
+      <b>${esc(AUTOPILOT_INSTRUCTION)}</b>
+      <p class="hint">Se aplica en cada pasada y queda guardada con la configuración del autopiloto; no se te vuelve a preguntar.</p>
+    </div>
+    <div class="autopilot-scope ${hasScope ? 'ok' : 'warn'}">
+      <span class="tag ${hasScope ? 'ok' : 'off'}">${hasScope ? 'Lectura de Gmail autorizada' : 'Sin permiso de lectura'}</span>
+      <span class="hint">${hasScope
+        ? 'Autorización única: la conexión Google conserva este permiso; no se solicita en cada ejecución.'
+        : esc(scope.instruction || 'Conecta Google con gmail.readonly para que el autopiloto pueda leer correos.')}</span>
+      ${hasScope ? '' : `<a class="primary small" href="${AUTOPILOT_OAUTH}">Conectar lectura de Gmail</a>`}
+    </div>
+    ${needsFullReconnect ? `<div class="autopilot-scope warn">
+      <span class="tag off">Permisos Google incompletos</span>
+      <span class="hint">La conexión actual no incluye Drive, Meet o Gmail modify. Reconecta para habilitarlos; no se enviará ni borrará nada sin aprobación.</span>
+      <a class="primary small" href="${AUTOPILOT_OAUTH}">Reconectar Google completo</a>
+    </div>` : ''}
+    <div class="autopilot-controls">
+      <label class="autopilot-toggle" for="emailAutopilotEnabled">
+        <span class="switch"><input id="emailAutopilotEnabled" type="checkbox" ${settings.enabled ? 'checked' : ''} ${hasScope ? '' : 'disabled'} aria-label="Activar autopiloto de correo" /><span></span></span>
+        <span class="autopilot-toggle-label">Autopiloto activo</span>
+      </label>
+      <div class="row-actions">
+        <button type="button" class="secondary small" data-autopilot-run ${hasScope ? '' : 'disabled'} title="Ejecuta una lectura de prueba sin crear tareas"><span aria-hidden="true">▶</span> Ejecutar ahora (dry-run)</button>
+        <button type="button" class="ghost small" data-autopilot-pause ${settings.enabled ? '' : 'disabled'}>Pausar</button>
+        <button type="button" class="ghost small" data-autopilot-refresh>Actualizar estado</button>
+      </div>
+      <label class="autopilot-max"><span>Máx. correos por pasada</span><input data-autopilot-max type="number" min="1" max="500" step="10" value="${Math.min(500, Math.max(1, Number(settings.maxMessages) || 10))}" aria-label="Máximo de correos por pasada" /></label>
+    </div>
+    <div class="autopilot-stats" aria-label="Resumen del último run">
+      <span><b>${stats.messages}</b><small>correos analizados</small></span>
+      <span><b>${stats.proposals}</b><small>tareas propuestas</small></span>
+      <span><b>${stats.created}</b><small>tareas creadas</small></span>
+      <span><b>${stats.scheduled}</b><small>tareas agendadas</small></span>
+      <span><b>${esc(autopilotDate(stats.lastRun))}</b><small>último run</small></span>
+    </div>
+    ${actionError}${lastError}${result}
+    <p class="autopilot-privacy"><b>Solo lee.</b> No envía correos, no borra, no etiqueta ni modifica Gmail. Las tareas y los bloques se crean en la agenda local antes del vencimiento; si no hay hueco, no agenda nada.</p>
+    ${autopilotLoading ? '<p class="hint" role="status">Actualizando autopiloto…</p>' : ''}`;
+}
+
+async function loadEmailAutopilot() {
+  if (autopilotLoading) return;
+  autopilotLoading = true;
+  autopilotError = '';
+  try {
+    const [view, workflow] = await Promise.all([
+      api.get('/api/email/autopilot'),
+      api.get('/api/workflows/status').catch(() => null)
+    ]);
+    autopilotView = view;
+    autopilotScheduler = workflow?.emailAutopilot || null;
+  } catch (error) {
+    autopilotError = error?.status === 404
+      ? 'El módulo de autopiloto no está montado en este servidor.'
+      : (error?.message || 'No se pudo leer el estado del autopiloto.');
+  } finally {
+    autopilotLoading = false;
+    renderGoogle();
+    renderAutopilot();
+  }
+}
+
+async function setAutopilotEnabled(enabled) {
+  if (autopilotLoading) return;
+  autopilotLoading = true;
+  autopilotError = '';
+  renderAutopilot();
+  try {
+    await api.post('/api/email/autopilot/enable', { enabled }, { timeoutMs: 30000 });
+    autopilotResult = null;
+    toast(enabled ? 'Autopiloto de correo activado' : 'Autopiloto de correo pausado', 'ok');
+    autopilotLoading = false;
+    await loadEmailAutopilot();
+  } catch (error) {
+    autopilotLoading = false;
+    autopilotError = error?.status === 409
+      ? (error?.message || 'Falta el permiso de lectura de Gmail. Reconecta Google y acepta gmail.readonly.')
+      : (error?.message || 'No se pudo cambiar el autopiloto.');
+    toast(autopilotError, 'err');
+    renderAutopilot();
+  }
+}
+
+async function runAutopilotNow() {
+  if (!autopilotView?.scope?.hasGmailReadScope) {
+    toast('Conecta primero la lectura de Gmail.', 'warn');
+    return;
+  }
+  autopilotLoading = true;
+  autopilotError = '';
+  renderAutopilot();
+  try {
+    autopilotResult = await api.post('/api/email/autopilot/run', { dryRun: true }, { timeoutMs: 70000 });
+    if (autopilotResult?.needs_gmail_read_scope || autopilotResult?.code === 'GMAIL_READ_SCOPE_REQUIRED') {
+      autopilotError = autopilotResult.instruction || 'Falta el permiso de lectura de Gmail.';
+    }
+    toast(autopilotError ? autopilotError : 'Dry-run completado; no se creó nada.', autopilotError ? 'err' : 'ok');
+    autopilotLoading = false;
+    await loadEmailAutopilot();
+  } catch (error) {
+    autopilotLoading = false;
+    autopilotError = error?.status === 409
+      ? (error?.message || 'El autopiloto está pausado.')
+      : (error?.message || 'No se pudo ejecutar el dry-run.');
+    toast(autopilotError, 'err');
+    renderAutopilot();
+  }
+}
+
 /* ------------------------------ Google ------------------------------ */
 function renderGoogle() {
   const body = $('#googleBody');
@@ -782,14 +971,21 @@ function renderGoogle() {
   if (!body) return;
   const connections = state.googleConnections || [];
   const selected = state.settings?.selectedCalendars || {};
+  const hasRead = autopilotView?.scope?.hasGmailReadScope === true;
   if (tag) { tag.textContent = connections.length ? `${connections.length} cuenta(s)` : 'sin conectar'; tag.className = `tag ${connections.length ? 'ok' : 'off'}`; }
   body.innerHTML = `
     <div class="chips">
-      <a class="primary small" href="/api/auth/google/start?label=Personal">＋ Conectar cuenta Google</a>
-      <button type="button" class="ghost small" data-google-sync>${'Sincronizar ahora'}</button>
+      <a class="primary small" href="${AUTOPILOT_OAUTH}">${hasRead ? 'Reconectar Google' : 'Conectar lectura de Gmail'}</a>
+      <button type="button" class="ghost small" data-google-sync>Sincronizar ahora</button>
       <button type="button" class="ghost small" data-google-refresh>Actualizar estado</button>
     </div>
-    <p class="hint">Calendar aporta disponibilidad y crea/edita los eventos; Gmail se usa para el correo saliente. Las citas editadas aquí se sincronizan con Google si están vinculadas.</p>
+    <div class="google-scopes">
+      <span class="tag ${hasRead ? 'ok' : 'off'}">${hasRead ? 'Gmail lectura activa' : 'Gmail sin permiso de lectura'}</span>
+      <span class="tag">Calendar</span>
+      <span class="tag">Gmail envío</span>
+      <span class="hint">${hasRead ? 'La autorización de lectura es única y queda en la conexión Google; no se pide en cada ejecución.' : 'Conecta una vez y acepta gmail.readonly; sin ese permiso el autopiloto no lee correo.'}</span>
+    </div>
+    <p class="hint">Calendar aporta disponibilidad y crea/edita los eventos; Gmail se usa para enviar y, con el permiso de lectura, para revisar correos y proponer tareas. El autopiloto solo lee: no envía, no borra y no etiqueta.</p>
     ${connections.length ? connections.map((connection) => `<div class="connection">
       <div class="connection-head">
         <b>${esc(connection.email || connection.label || connection.id)}</b>
@@ -1118,6 +1314,7 @@ export function renderIntegrations() {
   renderLlm();
   renderChannels();
   renderGoogle();
+  renderAutopilot();
   renderPrefs();
   renderData();
   renderSecurity();
@@ -1242,7 +1439,7 @@ export function initIntegrations() {
 
   $('#googleBody')?.addEventListener('click', async (event) => {
     if (event.target.closest('[data-google-sync]')) { await syncGoogleNow(event.target.closest('[data-google-sync]')); return; }
-    if (event.target.closest('[data-google-refresh]')) { await refreshAll(); renderIntegrations(); toast('Google actualizado'); return; }
+    if (event.target.closest('[data-google-refresh]')) { await refreshAll(); await loadEmailAutopilot(); renderIntegrations(); toast('Google actualizado'); return; }
     const disconnect = event.target.closest('[data-google-disconnect]');
     if (disconnect) { await disconnectGoogle(disconnect.dataset.googleDisconnect); return; }
     const refresh = event.target.closest('[data-google-connection-refresh]');
@@ -1258,6 +1455,28 @@ export function initIntegrations() {
   });
   $('#googleBody')?.addEventListener('change', (event) => {
     if (event.target.closest('[data-calendar]')) saveCalendars();
+  });
+
+  $('#emailAutopilotBody')?.addEventListener('change', async (event) => {
+    if (event.target.id === 'emailAutopilotEnabled') {
+      setAutopilotEnabled(event.target.checked).catch(() => {});
+      return;
+    }
+    if (event.target.matches?.('[data-autopilot-max]')) {
+      const value = Math.min(500, Math.max(1, Math.round(Number(event.target.value) || 10)));
+      event.target.value = String(value);
+      try {
+        await api.patch('/api/email/autopilot', { maxMessages: value });
+        await loadEmailAutopilot();
+      } catch (error) {
+        toast(error?.message || 'No pude guardar el máximo de correos.', 'bad');
+      }
+    }
+  });
+  $('#emailAutopilotBody')?.addEventListener('click', (event) => {
+    if (event.target.closest('[data-autopilot-run]')) { runAutopilotNow().catch(() => {}); return; }
+    if (event.target.closest('[data-autopilot-pause]')) { setAutopilotEnabled(false).catch(() => {}); return; }
+    if (event.target.closest('[data-autopilot-refresh]')) { loadEmailAutopilot().catch(() => {}); }
   });
 
   $('#prefsForm')?.addEventListener('submit', (event) => {
@@ -1310,10 +1529,13 @@ export function initIntegrations() {
     await loadSecrets();
     await refreshAll();
     await loadChannelCenter();
+    await loadEmailAutopilot();
     setBusy(event.currentTarget, false);
     renderIntegrations();
     toast('Integraciones actualizadas');
   });
+
+  loadEmailAutopilot().catch(() => {});
 }
 
 export { renderIntegrations as refreshIntegrationsView };

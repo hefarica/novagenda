@@ -18,6 +18,7 @@ import { log, logError } from './lib/http/logger.mjs';
 import { store } from './lib/store.mjs';
 import { applyVaultToEnv, refreshRedactionIndex } from './lib/security/vault.mjs';
 import { hostConfig } from './lib/security/session.mjs';
+import { attachVoiceSocket } from './lib/voice/socket.mjs';
 
 // La redacción se instala antes de cualquier log de arranque.
 installConsoleRedaction();
@@ -75,6 +76,8 @@ server.on('error', (err) => {
   logError('server', err);
   process.exit(1);
 });
+
+attachVoiceSocket(server, { log });
 
 server.listen(PORT, HOST, () => {
   const shownHost = config.loopback ? '127.0.0.1' : HOST;

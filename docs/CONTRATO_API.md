@@ -1,4 +1,4 @@
-# CONTRATO API — Agenda Copilot P95
+# CONTRATO API — NOVAGENDA
 
 **Estado:** definitivo y estable para la versión `1.1.0` / `apiVersion: 1`.
 **Revisión t22 (2026-10-28):** se incorporan los módulos oficina, estilo,
@@ -283,7 +283,7 @@ Google y webhooks descritas en §1.9.
 {
   "ok": true,
   "status": "ok",
-  "app": "Agenda Copilot P95",
+  "app": "NOVAGENDA",
   "version": "1.1.0",
   "apiVersion": 1,
   "time": "2026-10-27T17:00:00.000Z",
@@ -1669,7 +1669,7 @@ Descarga JSON con `Content-Disposition: attachment; filename="agenda-backup-<ts>
 
 ```json
 {
-  "app":"Agenda Copilot P95","appVersion":"1.1.0","schemaVersion":2,
+  "app":"NOVAGENDA","appVersion":"1.1.0","schemaVersion":2,
   "exportedAt":"…","timezone":"America/Bogota","includesSecrets":true,
   "data": { …store completo: version, settings, agenda, inbox, recurrences,
             meetings, okrs, metrics, googleConnections, activity, signals,

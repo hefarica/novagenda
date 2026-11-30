@@ -1,10 +1,10 @@
 # Guía de puesta en marcha asistida
 
 Abre **Puesta en marcha** desde el menú (⚡) o desde el botón azul del Inicio.
-Vas a ver ocho pasos, tu progreso y a **Camila** al lado. Camila te dice qué
+Vas a ver ocho pasos, tu progreso y a **Jarvis** al lado. Jarvis te dice qué
 falta y qué escribir; no tienes que buscar la configuración en el menú.
 
-> Regla de oro: los secretos se escriben en los campos de la página. Camila
+> Regla de oro: los secretos se escriben en los campos de la página. Jarvis
 > nunca te los pide por el chat. Quedan cifrados y no vuelven al navegador.
 
 ---
@@ -110,7 +110,7 @@ por dónde avisarte.
 
 ---
 
-## Camila
+## Jarvis
 
 El panel derecho es una conversación real con el estado de la oficina. Pregunta:
 
@@ -119,7 +119,7 @@ El panel derecho es una conversación real con el estado de la oficina. Pregunta
 - “Explícame Google”
 - “Quiero conectar Telegram”
 
-Si el modelo está conectado, Camila usa lenguaje natural con el estado real.
+Si el modelo está conectado, Jarvis usa lenguaje natural con el estado real.
 Si no, responde igual con el guion determinista. El micrófono del campo de
 chat te deja dictar.
 

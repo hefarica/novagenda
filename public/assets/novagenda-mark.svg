@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="ngTitle ngDesc">
+  <title id="ngTitle">NOVAGENDA</title>
+  <desc id="ngDesc">Calendario de trazo neón con estrella de ocho puntas.</desc>
+  <defs>
+    <linearGradient id="ngNeon" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512">
+      <stop offset="0" stop-color="#7DEBFF"/>
+      <stop offset=".48" stop-color="#42D9FF"/>
+      <stop offset="1" stop-color="#1F6FF3"/>
+    </linearGradient>
+    <linearGradient id="ngStar" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="512" y2="512">
+      <stop offset="0" stop-color="#F4FCFF"/>
+      <stop offset=".4" stop-color="#9CEEFF"/>
+      <stop offset="1" stop-color="#2F9DFF"/>
+    </linearGradient>
+    <radialGradient id="ngHalo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#42D9FF" stop-opacity=".55"/>
+      <stop offset=".55" stop-color="#1F6FF3" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#1F6FF3" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="ngGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="9" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="ngSoft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#04101F"/>
+  <circle cx="256" cy="310" r="190" fill="url(#ngHalo)" opacity=".55"/>
+  <g filter="url(#ngGlow)">
+    <rect x="88" y="120" width="336" height="300" rx="62" fill="none" stroke="url(#ngNeon)" stroke-width="15"/>
+    <path d="M90 206h332" fill="none" stroke="url(#ngNeon)" stroke-width="13" stroke-linecap="round"/>
+    <rect x="174" y="76" width="30" height="84" rx="15" fill="#04101F" stroke="url(#ngNeon)" stroke-width="14"/>
+    <rect x="308" y="76" width="30" height="84" rx="15" fill="#04101F" stroke="url(#ngNeon)" stroke-width="14"/>
+  </g>
+  <g filter="url(#ngSoft)">
+    <polygon points="256.0,218.0 265.2,295.8 326.7,247.3 278.2,308.8 356.0,318.0 278.2,327.2 326.7,388.7 265.2,340.2 256.0,418.0 246.8,340.2 185.3,388.7 233.8,327.2 156.0,318.0 233.8,308.8 185.3,247.3 246.8,295.8" fill="url(#ngStar)"/>
+    <circle cx="256" cy="318" r="15" fill="#04101F" stroke="#9CEEFF" stroke-width="3"/>
+  </g>
+  <circle cx="256" cy="318" r="5" fill="#F4FCFF"/>
+  <g fill="#42D9FF" opacity=".8">
+    <circle cx="122" cy="170" r="3"/>
+    <circle cx="390" cy="356" r="3"/>
+    <circle cx="136" cy="384" r="2"/>
+    <circle cx="372" cy="158" r="2"/>
+  </g>
+</svg>

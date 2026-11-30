@@ -1,6 +1,6 @@
 # PPTX visual — presets, portada abstracta y contrato del Estudio
 
-Este documento describe la capa visual del generador PPTX de Agenda Copilot
+Este documento describe la capa visual del generador PPTX de NOVAGENDA
 P95. No usa APIs de diseño externas ni activos propietarios: los cuatro presets
 cambian de verdad la paleta, la tipografía, la composición de la portada y la
 estructura de las secciones, y la portada incorpora un PNG abstracto generado

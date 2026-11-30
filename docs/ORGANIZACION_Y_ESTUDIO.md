@@ -10,7 +10,7 @@
   la app de 8765.
 - **Estudio**: encargos de presentación (PPTX), documento (DOCX) y proyecto de
   código (ZIP), con vista previa del guion y descarga real.
-- **Camila** recibe el resumen real de la organización y puede explicar los
+- **Jarvis** recibe el resumen real de la organización y puede explicar los
   equipos y roles desde cualquier canal.
 
 ## Cómo se usa
@@ -40,11 +40,13 @@ Menú **☰ → Estudio**.
 6. Revise la vista previa y descargue el archivo.
 
 - Presentación: PPTX 16:9 con portada, secciones, contenido, tablas y notas del
-  orador. Si el generador devuelve `preset`/`visual`/`preview`, el artefacto los
-  conserva.
+  orador. Conserva `preset`/`visual`/`preview` (4 presets: ejecutivo, creativo,
+  datos, académico) y adjunta una imagen generada localmente cuando el preset lo
+  pide.
 - Documento: DOCX con secciones ejecutivas.
-- Código: ZIP con archivos fuente, README y pruebas; **no se ejecuta** y se
-  marca como borrador si el LLM no completó todos los archivos.
+- Código: ZIP con archivos fuente, README y pruebas. Tras generarlo, el sandbox
+  ejecuta **solo** `node --test` en una copia aislada; si las pruebas fallan o el
+  código es riesgoso, el job queda **no publicable** (ver más abajo).
 
 ## Cola de encargos (t49)
 
@@ -63,7 +65,8 @@ Estados:
 | `failed` | agotó los 3 intentos (o el worker lo recuperó sin intentos) |
 
 Campos del job: `attempts`, `nextAttemptAt`, `lastError`, `startedAt`,
-`finishedAt`, `artifact`, `provider`, `model`, `fallback`.
+`finishedAt`, `artifact`, `provider`, `model`, `fallback`, `sandbox`, `qa`,
+`publishable`.
 
 - **Máximo 3 intentos.** El intento se incrementa al reclamar el job, antes de
   generar.
@@ -83,9 +86,15 @@ Campos del job: `attempts`, `nextAttemptAt`, `lastError`, `startedAt`,
   `unref`, no impide el cierre limpio). No hay daemon externo. Si la app está
   apagada, los jobs `queued` esperan al siguiente arranque. `STUDIO_WORKER=off`
   desactiva el worker (pruebas/scripts que lo controlan a mano).
-- **Sin ejecución de código ni shell:** solo llama a los generadores existentes
-  (`generatePresentation`, `generateDocument`, `generateCode`). El ZIP es un
-  borrador revisable; no se compila, ejecuta ni instala.
+- **Sin shell ni instalación:** el sandbox (t52) solo ejecuta `node --test` con
+  `execFile` (sin shell) en `data/studio/jobs/<id>/sandbox`, con timeout de 30 s,
+  entorno mínimo y sin `DATA_DIR`/credenciales. El escaneo estático bloquea
+  `child_process`, red, `eval`, escritura de archivos y rutas fuera del job; si
+  bloquea, el job queda `blocked` y **no se ejecuta nada**.
+- **QA independiente:** el veredicto determinista manda (checks estructurales +
+  sandbox). El LLM revisor solo puede empeorar el resultado; nunca convierte un
+  fallo objetivo en `pass`. `publishable` exige QA `pass` y sandbox distinto de
+  `failed`/`blocked`. Evidencia en `job.sandbox`, `job.qa` y `job.publishable`.
 - El worker no toca la app de 8765 ni usa credenciales de Genspark.
 
 `GET /api/studio/jobs` devuelve `{items,organization,worker}`; `worker` incluye
@@ -96,13 +105,20 @@ Campos del job: `attempts`, `nextAttemptAt`, `lastError`, `startedAt`,
 - Genspark Slides bloquea el acceso público sin sesión con HTTP 403. No se
   usaron credenciales de Google ni se accedió a contenido privado. El Estudio es
   una implementación propia basada en el patrón brief → guion → PPTX.
-- El código generado no se compila ni ejecuta automáticamente.
+- El código generado **no se compila ni instala**; el sandbox solo ejecuta sus
+  pruebas `node:test` con built-ins. Un proyecto con dependencias npm externas
+  no podrá ejecutarse en el sandbox.
 - Las cifras que no estén en el brief se marcan como “[dato por confirmar]”.
 - La generación usa el LLM configurado; si no está disponible, hay respuesta
-  determinista.
+  determinista (una presentación de fallback puede no llegar a 6 diapositivas y
+  por eso el QA la marca `needs_revision`).
 - La cola tiene un máximo de 200 jobs retenidos en `organization.jobs`; los más
   antiguos se descartan al superar ese límite (no se borran artefactos de disco
   desde la cola).
+- **Datos históricos (t54):** los 5 encargos reales de 3000 se crearon antes de
+  los presets (t50) y del sandbox/QA (t52); están `done` y descargan PPTX/DOCX/ZIP
+  válidos, pero no tienen `preset/visual/preview` ni `sandbox/qa/publishable`.
+  Los encargos nuevos sí pasan por el pipeline completo.
 
 ## API
 
@@ -121,17 +137,31 @@ GET    /api/studio/jobs/:id/download
 
 Errores de cola/validación: `400 STUDIO_BAD_TYPE`, `400
 STUDIO_BRIEF_REQUIRED`, `404 STUDIO_JOB_NOT_FOUND`, `400
-STUDIO_NOT_FILE_JOB`, `404 STUDIO_ARTIFACT_MISSING`.
+STUDIO_NOT_FILE_JOB`, `404 STUDIO_ARTIFACT_MISSING`. Errores de sandbox/QA se
+guardan en el job (`sandbox.status: blocked|failed|skipped|passed`), no rompen
+la respuesta 202 de la cola.
 
-## Verificación
+## Verificación (release t54, 2026-10-31)
 
 ```powershell
-node --check lib/studio/jobs.mjs lib/routes/studio.mjs start.mjs scripts/verify-studio-queue.mjs
-node scripts/verify-studio-queue.mjs   # cola, done, reintentos, recuperación
-npm test
-npm run verify:studio                 # UI Organización/Estudio (Chrome)
+node --check lib/studio/sandbox.mjs lib/studio/qa.mjs lib/studio/jobs.mjs lib/routes/studio.mjs
+node scripts/verify-studio-queue.mjs     # 10/10 cola/reintentos/recuperación
+node scripts/verify-studio-sandbox.mjs   # 28/28 fixtures + QA + cola
+node scripts/verify-studio-ui.mjs http://127.0.0.1:<puerto-temporal>  # 33/33 presets/QA/sandbox/UI
+npm run verify:studio                    # 10/10 UI Organización/Estudio contra 3000
+npm test                                 # 111/111 + 60 golden + autocheques + integridad
 ```
 
-El script de cola usa `DATA_DIR` temporal y puerto ≥3310; nunca usa 3000 ni el
-`data/` real. `npm run verify:studio` sigue siendo la verificación de UI; el
-worker de la cola se prueba con `scripts/verify-studio-queue.mjs`.
+**Estado real verificado:** 3000 (PID 29968, arrancado 2026-10-31 01:12:09,
+387 rutas/47 módulos, service worker **2026-10-30.145**, worker activo) con
+**24 perfiles, 4 equipos y 5 encargos** `done`; `verify:studio` 10/10 y
+`npm run check` 393/393. El pipeline nuevo se verificó en una instancia temporal:
+presentación con preset `creativo`, `visual`/`preview`, QA `pass` y
+`publishable=true`; código con `sandbox=passed`, QA `pass` y `publishable=true`.
+Los 5 encargos reales son históricos (previos a presets/sandbox), por lo que no
+traen esos campos; sus PPTX/DOCX/ZIP descargan y validan correctamente.
+
+Los scripts de sandbox/cola/UI usan `DATA_DIR` temporal y puertos ≥3310; nunca
+usan el `data/` real. `verify-studio-ui.mjs` rechaza explícitamente la URL de 3000
+porque crea y borra conector/encargos de prueba.
+

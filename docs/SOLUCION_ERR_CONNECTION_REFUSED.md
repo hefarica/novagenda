@@ -21,6 +21,6 @@ La versión 1.1 corrige ambos puntos:
 - Extrae **todo** el ZIP corregido a una carpeta local, por ejemplo `C:\AgendaCopilot`.
 - No ejecutes el `.bat` desde la vista interna del ZIP.
 - Haz doble clic en `START_WINDOWS.bat`.
-- Mantén abierta la ventana `Agenda Copilot P95 - Servidor` mientras uses la aplicación.
+- Mantén abierta la ventana `NOVAGENDA - Servidor` mientras uses la aplicación.
 
 Si falla, ejecuta `DIAGNOSTICO_WINDOWS.bat` y comparte el archivo `agenda-diagnostico.txt`.

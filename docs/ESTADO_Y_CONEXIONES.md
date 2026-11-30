@@ -1,15 +1,16 @@
 # Estado de la oficina y conexiones pendientes
 
-**Fecha:** 2026-10-30
-**App local:** http://127.0.0.1:3000 · PID 27472 · 352 rutas · puesta en marcha 63 %
-**Datos reales:** agenda 4 (rutinas de hoy) · documentos 0 · rutinas 6 · base 0 · OKR 0 · tareas 0
+**Fecha:** 2026-10-31
+**App local:** http://127.0.0.1:3000 · PID 29968 · 387 rutas / 47 módulos · SW `2026-10-30.145` · modo `asistido`
+**Datos reales:** agenda 1 · inbox 1 · tareas 0 · rutinas 0 · reuniones 0 · OKR 0 · documentos 2 · encargos del Estudio 5
+**Servicio 8765:** http://127.0.0.1:8765 · PID 15756 · `OrgDNA-Local/1.0` · solo lectura en esta verificación (intacto)
 
 ---
 
 ## 0. Asistente de puesta en marcha
 
 Ya está dentro de la app: **Puesta en marcha** (menú ⚡ o botón azul del Inicio).
-Tiene ocho pasos, presets por proveedor y a **Camila** al lado para explicar
+Tiene ocho pasos, presets por proveedor y a **Jarvis** al lado para explicar
 qué falta. Los campos técnicos vienen resueltos; tú escribes usuario,
 contraseña o token. La guía completa está en
 [GUIA_PUESTA_EN_MARCHA.md](GUIA_PUESTA_EN_MARCHA.md).
@@ -20,11 +21,11 @@ contraseña o token. La guía completa está en
 
 | Área | Estado |
 |---|---|
-| Puesta en marcha asistida con presets, progreso, equipo y Camila | Funciona |
+| Puesta en marcha asistida con presets, progreso, equipo y Jarvis | Funciona |
 | Agenda, reuniones y rutinas: crear, editar, borrar, duplicar | Funciona |
 | Tareas y compromisos: crear, editar, cerrar, reabrir, borrar, duplicar | Funciona |
 | Dictado por voz (una vez y continuo) | Funciona en el navegador; el permiso del micrófono lo das tú |
-| Panel de Camila en el hero de Inicio | Conversación por texto y voz, Whisper local, respuestas de Chief of Staff |
+| Panel de Jarvis en el hero de Inicio | Conversación por texto y voz, Whisper local, respuestas de Chief of Staff |
 | Fondo 3D y motion graphics | Canvas ligero, una figura por vista, tema claro/oscuro y movimiento reducido |
 | Impresión / PDF de Agenda, Base, Tareas, Rutinas, Jornada y OKR | Funciona |
 | Exportación CSV de Jornada, OKR y Tareas | Funciona |
@@ -40,7 +41,7 @@ contraseña o token. La guía completa está en
 | Copia de seguridad y restauración | Funciona |
 | Etiquetas de seguridad, auditoría, cifrado de secretos | Funciona |
 
-**Verificación:** sintaxis 352/352, smoke 17/17, `npm test` PASS, E2E 13/13, puesta en marcha 14/14, tema 33/33, integridad del dato real PASS, voz de Telegram 10/10 PASS · E2E voz/video PASS · agente conversacional en canales PASS · panel/motion 19/19 PASS · organización/estudio 10/10 PASS · 24 perfiles y 4 equipos.
+**Verificación actual (2026-11-30):** sintaxis 433/433 · suite completa node --test (voz, multiagente, memoria, REA) + set dorado 60/60 + autocheques + integridad PASS · smoke 19/19 · 416 rutas / 48 módulos · `voice_realtime=off`, `multi_agent=off` · 0 secretos expuestos.
 
 ---
 
@@ -50,10 +51,13 @@ Sin esto la app **no puede** enviar correos, leer tu Gmail, responder WhatsApp, 
 
 ### 2.1 Google (Calendar, Gmail, Drive) — **hecho**
 
-Proyecto `agenda-copilot-p95`, cliente **Agenda Copilot P95 Web** y cuenta
-`beticosa1@gmail.com` conectada. Calendar y **envío** de Gmail funcionan por
-OAuth. La bandeja de entrada sigue pendiente: el permiso actual es `gmail.send`,
-no lectura; para leer el correo usa IMAP o un permiso adicional.
+Proyecto `agenda-copilot-p95`, cliente **NOVAGENDA Web** y cuenta
+`beticosa1@gmail.com` conectada. Calendar, **envío** de Gmail y **lectura** de
+Gmail (`gmail.readonly`) están autorizados por OAuth. El autopiloto de correo
+está **activo** en modo opt-in: lee correo (solo GET), propone/crea tareas
+locales antes del vencimiento y no envía, borra, etiqueta ni modifica Gmail.
+Su ventana es de 10 minutos, con backoff y contadores visibles en
+`/api/workflows/status` (último estado `ok`).
 
 También quedaron registradas las URLs:
 
@@ -147,7 +151,7 @@ Cada paso queda en el ledger y se puede revertir.
 
 ## 5. Qué necesito de ti, en una frase
 
-Abre **Puesta en marcha** y empieza por Camila. Cada servicio se pega ahí y
+Abre **Puesta en marcha** y empieza por Jarvis. Cada servicio se pega ahí y
 se prueba en el mismo paso. Si prefieres decírmelo por chat, dime cuál de
 estas tres rutas quieres seguir:
 
@@ -166,3 +170,90 @@ Sin una de esas tres, cualquier avance adicional es cosmético.
 
 
 
+
+---
+
+## 6. Última verificación de release (t54 — 2026-10-31)
+
+**Estado:** app real arriba y verificada; **release QA con gates en verde**. No se
+reinició la app ni se escribió en el dato real ni en el servicio 8765 durante esta
+verificación (solo lecturas y descargas GET).
+
+| Gate | Resultado |
+|---|---|
+| `npm run check` | **433/433** archivos OK |
+| `npm test` | suite completa node --test + set dorado **60/60** + autocheques + integridad del dato real **PASS** |
+| `npm run smoke` | **19/19** flujos |
+| `npm run verify:studio` (3000) | **10/10** (24 perfiles, 4 equipos, 5 encargos, sin excepciones JS) |
+| `npm run verify:motion` (3000) | **19/19** |
+| `npm run verify:voice` | **10/10** (Whisper local, OGG/Opus) |
+| `verify-theme.mjs` (3000) | **33/33** (claro/oscuro/sistema, contraste AA, responsive) |
+| `verify-studio-sandbox.mjs` | **28/28** (fixtures seguro/fallo/peligroso, timeout, QA anti-upgrade, cola) |
+| `verify-studio-queue.mjs` | **10/10** (202, reintentos, recuperación, 3 intentos) |
+| `verify-studio-ui.mjs` (instancia temporal) | **33/33** (presets, QA, sandbox, conectores, cola) |
+
+**Descargas reales (3000, GET):**
+- PPTX de presentación: 33.554 B, ZIP OOXML válido con `[Content_Types].xml`,
+  `_rels/.rels`, `ppt/presentation.xml` y **8 diapositivas**; MIME
+  `application/vnd.openxmlformats-officedocument.presentationml.presentation`.
+- DOCX: 8.060 B, OOXML válido con `word/document.xml`.
+- ZIP de código: 5.263 B, legible con `README.md` (6 entradas).
+- También se descargó un PPTX directo de `/api/docs` (mismo tamaño y válido).
+
+**Presets y QA/sandbox:**
+- Los 5 encargos reales son **anteriores** a los presets visuales y al sandbox de
+  t52: están `done` con artefacto descargable, pero **no** traen `preset/visual/preview`
+  ni `qa/sandbox/publishable`. Es una limitación de datos históricos, no del código.
+- En una instancia temporal se verificó el pipeline actual: presentación con preset
+  `creativo`, `visual` y `preview`, QA `pass` y `publishable=true`; proyectos de
+  código con `sandbox=passed`, QA `pass` y `publishable=true`. La cola usa estados
+  `queued/running/done` con worker activo en proceso.
+
+**Secretos:** escaneo de 12 respuestas de API (health, bootstrap, settings, LLM,
+MCP, jobs, organización, memoria, workflows, canales, features) y de logs locales:
+**0 patrones de claves reales** (`sk-`, `AIza`, `ya29.`, Bearer, claves privadas,
+tokens de Telegram, JWT). Los campos `auth` (estado), `vault[].secret` (booleanos)
+y `p95Components[].key` (nombres de componente) son metadatos, no secretos.
+`scripts/check-secrets.mjs` solo detecta **fixtures de test** (`sk-fixture-…` y una
+clave privada falsa en `tests/integration/memory-files.test.mjs`), no producción.
+
+**8765:** `GET /` → **200**, `OrgDNA-Local/1.0`, 107.392 B,
+sha256 `e42d2ce297510aad24e551a7d601aafe05956d6266212edb5205cbd119849f3c`;
+sin escrituras durante la verificación.
+
+**Configuración real observada:** `mode=asistido`, `allowAutonomousOutbound=true`,
+`allowDirectSend=false`, features **12/12 `on`**, worker del Estudio activo,
+autopiloto de correo activo (`gmail.readonly`, último estado `ok`, 5 pasadas,
+250 mensajes analizados, 26 tareas). La autonomía solo se aplica en modo
+`total`/`autónomo` con riesgo ≤2, contacto conocido y nunca N3.
+
+
+## Bloque de agentes 2026 (t68–t71)
+
+- **Google total:** OAuth con Calendar, Gmail modify/send/readonly/settings,
+  Drive, Docs, Sheets, Slides, Tasks y Meet. Rutas nuevas de labels, mensajes,
+  borradores, respuesta, modify/archive y Drive list/export. Los envíos externos
+  siguen siendo propuesta 202 de la Oficina.
+- **Cerebro compartido:** `/api/agents/context` entrega el mismo snapshot
+  acotado a los 24 perfiles (Owner, memoria, agenda, tareas, integraciones y
+  vista actual), sin secretos. `/api/agents/delegate/batch` ejecuta lotes en
+  paralelo con límite e idempotencia; cada interacción guarda agentId/agentName.
+- **Panel de agentes:** contexto visible, última interacción, selector de voz,
+  prueba de voz y lote paralelo desde Organización.
+- **Segundo plano:** worker de agentes con cola/límite/errores aislados y
+  autopilot Gmail que registra una interacción por correo sin duplicar.
+- **Estado:** `http://127.0.0.1:3000`, 410 rutas, health 200.
+- **Pendiente del Owner:** reconectar Google para conceder los scopes nuevos
+  (Drive/Meet/Gmail modify). El endpoint de estado expone `missingScopes`.
+- **Limitación:** Gemini y Google Translate no se obtienen con OAuth de Gmail;
+  requieren API key de Google Cloud. No se simula ese acceso.
+
+## Ronda 5
+
+- Gmail autopilot puede recorrer hasta **500 correos** por pasada (paginación de 50; antes 50).
+- El panel de Integraciones muestra si faltan scopes de Google y permite reconectar.
+- Acciones nuevas del agente: `redactar_correo`, `responder_correo`, `traducir` y `gemini_consultar`.
+- `POST /api/google/translate` y `POST /api/google/gemini` quedan disponibles solo con API key de Google Cloud; sin clave responden 503.
+- Navegación del agente ejecutada por la UI al recibir `actions[type=navigate]`.
+- Gates actuales: suite completa node --test, 433/433 check, smoke 19/19, 416 rutas.
+- Conexión Google actual: OAuth con scopes completos (`missingScopes=[]`), Drive responde 200 y Gmail crea borradores reales. Gemini/Translate siguen requiriendo API key de Google Cloud.

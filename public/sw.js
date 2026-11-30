@@ -1,4 +1,4 @@
-/* Agenda Copilot P95 — service worker
+/* NOVAGENDA — service worker
    Estrategia:
    - Precache versionado del shell (HTML, CSS, módulos JS, iconos).
    - Navegación: red primero y, si falla, index.html cacheado (funciona sin red).
@@ -6,8 +6,8 @@
    - API: nunca se cachea (los datos son del servidor local).
    - El trabajador nuevo espera; la página avisa y envía SKIP_WAITING al actualizar.
 */
-const VERSION = '2026-10-30.123';
-const CACHE = `agenda-p95-${VERSION}`;
+const VERSION = '2026-10-30.150';
+const CACHE = `novagenda-${VERSION}`;
 const SHELL = [
   '/',
   '/index.html',
@@ -15,6 +15,19 @@ const SHELL = [
   '/theme-light.css',
   '/motion.css',
   '/studio.css',
+  '/tour.css',
+  '/memory.css',
+  '/device-context.css',
+  '/assets/novagenda-logo.svg',
+  '/assets/novagenda-logo-animated.svg',
+  '/assets/novagenda-mark.svg',
+  '/assets/novagenda-mark-light.svg',
+  '/assets/novagenda-cover.svg',
+  '/assets/novagenda-cover.png',
+  '/assets/novagenda-192.png',
+  '/assets/novagenda-512.png',
+  '/assets/novagenda-maskable-512.png',
+  '/assets/apple-touch-icon.png',
   '/app.js',
   '/js/main.js',
   '/js/core.js',
@@ -51,12 +64,18 @@ const SHELL = [
   '/js/backup.js',
   '/js/style.js',
   '/js/nudges.js',
+  '/js/memory.js',
   '/js/travel.js',
   '/js/voice.js',
   '/js/home-agent.js',
+  '/voice/realtime.js',
+  '/voice/vad-worklet.js',
   '/js/ambient.js',
   '/js/organization.js',
+  '/js/voices.js',
   '/js/studio.js',
+  '/js/tour.js',
+  '/js/device-context.js',
   '/js/compose.js',
   '/js/features.js',
   '/js/tasks.js',
@@ -91,7 +110,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    const oldKeys = keys.filter((key) => key.startsWith('agenda-p95-') && key !== CACHE);
+    const oldKeys = keys.filter((key) => (key.startsWith('novagenda-') || key.startsWith('agenda-p95-')) && key !== CACHE);
     await Promise.all(oldKeys.map((key) => caches.delete(key)));
     await self.clients.claim();
     /* Solo se avisa de "actualización" cuando había una versión anterior. */
@@ -148,6 +167,13 @@ self.addEventListener('fetch', (event) => {
     return cached || (await network) || new Response('', { status: 504 });
   })());
 });
+
+
+
+
+
+
+
 
 
 

@@ -10,6 +10,7 @@
  */
 import { state, emit } from './state.js';
 import { $, toast } from './core.js';
+import { api } from './api.js';
 import { openEventDialog } from './agenda.js';
 import { captureOrQueue } from './offline.js';
 import { openCompose } from './compose.js';
@@ -24,6 +25,51 @@ let recognition = null;
 let listening = false;
 let finalText = '';
 let handled = false;
+let activeAudio = null;
+
+function speechAvailable() {
+  return typeof window !== 'undefined'
+    && Boolean(window.speechSynthesis)
+    && typeof window.SpeechSynthesisUtterance === 'function';
+}
+
+function updateSpeakUi() {
+  const enabled = state.voice.speak === true;
+  const supported = speechAvailable();
+
+  const toggle = $('#voiceSpeakToggle');
+  if (toggle) toggle.checked = enabled;
+
+  const button = $('#homeAgentVoice');
+  if (button) {
+    button.setAttribute('aria-pressed', String(enabled));
+    button.classList.toggle('is-on', enabled);
+    button.disabled = !supported;
+    const label = !supported
+      ? 'La voz de Jarvis no está disponible en este navegador'
+      : enabled
+        ? 'Desactivar voz de Jarvis (activa)'
+        : 'Activar voz de Jarvis';
+    button.setAttribute('aria-label', label);
+    button.title = !supported
+      ? 'Este navegador no tiene síntesis de voz; puedes seguir escribiendo a Jarvis.'
+      : enabled
+        ? 'Voz de Jarvis activa. Pulsa para desactivarla.'
+        : 'Voz de Jarvis apagada. Pulsa para activarla.';
+  }
+}
+
+function setSpeakEnabled(enabled, { persist = true, announce = false, announceText = '' } = {}) {
+  const next = enabled === true;
+  state.voice.speak = next;
+  if (persist) {
+    try { localStorage.setItem(STORAGE_SPEAK, next ? '1' : '0'); } catch { /* privado */ }
+  }
+  if (!next) stopSpeaking();
+  updateSpeakUi();
+  if (next && announce && speechAvailable()) speak(announceText || 'Voz de Jarvis activada.');
+  return next;
+}
 
 export function initVoice() {
   if (initialized) return;
@@ -31,6 +77,7 @@ export function initVoice() {
 
   state.voice.supported = Boolean(Recognition);
   try { state.voice.speak = localStorage.getItem(STORAGE_SPEAK) === '1'; } catch { state.voice.speak = false; }
+  updateSpeakUi();
 
   const fab = $('#voiceFab');
   if (fab) {
@@ -58,19 +105,41 @@ export function initVoice() {
 
   const toggle = $('#voiceSpeakToggle');
   if (toggle) {
-    toggle.checked = state.voice.speak;
     toggle.addEventListener('change', () => {
-      state.voice.speak = toggle.checked;
-      try { localStorage.setItem(STORAGE_SPEAK, toggle.checked ? '1' : '0'); } catch { /* privado */ }
-      if (toggle.checked) {
-        speak('Lectura en voz alta activada.');
-        toast('Leeré las respuestas del asistente en voz alta', 'ok');
-      } else {
-        stopSpeaking();
-        toast('Lectura en voz alta desactivada', 'warn');
-      }
+      const enabled = toggle.checked;
+      setSpeakEnabled(enabled, {
+        persist: true,
+        announce: enabled,
+        announceText: 'Lectura en voz alta activada.'
+      });
+      if (enabled) toast('Leeré las respuestas del asistente en voz alta', 'ok');
+      else toast('Lectura en voz alta desactivada', 'warn');
     });
   }
+
+  const headerButton = $('#homeAgentVoice');
+  if (headerButton) {
+    headerButton.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!speechAvailable()) {
+        toast('Este navegador no tiene síntesis de voz; puedes seguir escribiendo a Jarvis.', 'warn');
+        return;
+      }
+      const enabled = !state.voice.speak;
+      setSpeakEnabled(enabled, {
+        persist: true,
+        announce: enabled,
+        announceText: 'Voz de Jarvis activada.'
+      });
+      if (!enabled) toast('Voz de Jarvis desactivada', 'warn');
+    });
+  }
+
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_SPEAK) return;
+    setSpeakEnabled(event.newValue === '1', { persist: false, announce: false });
+  });
 
   window.addEventListener('beforeunload', () => { try { recognition?.abort(); } catch { /* ignorado */ } stopLiveDictation(); });
 }
@@ -128,8 +197,8 @@ export function startListening() {
   recognition.onerror = (event) => {
     const code = event.error || 'error';
     const messages = {
-      'not-allowed': 'Permiso de micrófono denegado. Actívalo en el candado del sitio. También puedes usar el panel de Camila en Inicio, que graba y transcribe localmente.',
-      'service-not-allowed': 'El navegador bloqueó el servicio de dictado. Usa el panel de Camila en Inicio para dictar con Whisper local.',
+      'not-allowed': 'Permiso de micrófono denegado. Actívalo en el candado del sitio. También puedes usar el panel de Jarvis en Inicio, que graba y transcribe localmente.',
+      'service-not-allowed': 'El navegador bloqueó el servicio de dictado. Usa el panel de Jarvis en Inicio para dictar con Whisper local.',
       'no-speech': 'No te escuché. Pulsa el micrófono y vuelve a hablar cerca del equipo.',
       'audio-capture': 'No encuentro un micrófono conectado. Revisa el dispositivo de entrada.',
       network: 'El reconocimiento de voz necesita conexión a internet en este navegador.',
@@ -329,28 +398,200 @@ function handleVoiceText(rawText) {
 
 /* ------------------------------ lectura ------------------------------ */
 
-export function speak(text) {
-  if (!state.voice.speak) return;
-  if (typeof window === 'undefined' || !window.speechSynthesis) return;
-  const clean = String(text || '')
+const MONTHS = /^(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)$/i;
+const UNITS = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince'];
+const TENS = ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'];
+const HUNDREDS = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
+
+function cardinalNumber(n) {
+  const value = Math.trunc(Number(n));
+  if (!Number.isFinite(value) || value < 0 || value > 9999) return String(n);
+  if (value < 16) return UNITS[value];
+  if (value < 20) return `dieci${UNITS[value - 10]}`;
+  if (value < 30) return ({ 22: 'veintidós', 23: 'veintitrés', 26: 'veintiséis' })[value] || (value === 20 ? 'veinte' : `veinti${UNITS[value - 20]}`);
+  if (value < 100) {
+    const tens = Math.floor(value / 10);
+    const rest = value % 10;
+    return rest ? `${TENS[tens]} y ${UNITS[rest]}` : TENS[tens];
+  }
+  if (value === 100) return 'cien';
+  if (value < 1000) {
+    const hundreds = Math.floor(value / 100);
+    const rest = value % 100;
+    return `${HUNDREDS[hundreds]}${rest ? ` ${cardinalNumber(rest)}` : ''}`;
+  }
+  const thousands = Math.floor(value / 1000);
+  const rest = value % 1000;
+  const prefix = thousands === 1 ? 'mil' : `${cardinalNumber(thousands)} mil`;
+  return rest ? `${prefix} ${cardinalNumber(rest)}` : prefix;
+}
+
+function normalizeSpeechText(text) {
+  let value = String(text || '');
+  value = value.replace(/\b(\d{1,2})\s+de\s+([a-záéíóúñ]+)(?=\s+de\s+\d{4}|\b)/gi, (match, day, month) => {
+    return MONTHS.test(month) ? `${Number(day) === 1 ? 'primero' : cardinalNumber(day)} de ${month}` : match;
+  });
+  value = value.replace(/\b(?:19|20)\d{2}\b/g, (year) => cardinalNumber(year));
+  value = value.replace(/\b\d{1,3}(?:[.,]\d{3})+\b/g, (number) => cardinalNumber(number.replace(/[.,]/g, '')));
+  value = value.replace(/\b(\d+),(\d+)\b/g, '$1 coma $2');
+  value = value.replace(/\b(\d{1,3})\s*%/g, (match, number) => `${cardinalNumber(number)} por ciento`);
+  value = value.replace(/(^|[^\w-])(\d{1,4})(?=$|[^\w-])/g, (match, before, number) => `${before}${cardinalNumber(number)}`);
+  return value;
+}
+
+function cleanForSpeech(text) {
+  const raw = normalizeSpeechText(String(text || '')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/[*_#>`]/g, ' ')
     .replace(/\[(.*?)\]\(.*?\)/g, '$1')
     .replace(/\s+/g, ' ')
-    .trim();
-  if (!clean) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(clean.slice(0, 800));
+    .trim());
+  return raw;
+}
+
+function splitSpeech(text) {
+  const value = String(text || '').trim();
+  if (!value) return [];
+  const parts = value.match(/[^.!?…;]+[.!?…;]*/g) || [value];
+  const out = [];
+  let pending = '';
+  for (const part of parts) {
+    const piece = part.trim();
+    if (!piece) continue;
+    pending = pending ? `${pending} ${piece}` : piece;
+    if (/[.!?…;]$/.test(pending) && pending.length >= 12) {
+      out.push(pending);
+      pending = '';
+    }
+  }
+  if (pending) out.push(pending);
+  return out;
+}
+
+function pauseFor(text) {
+  const tail = String(text || '').trimEnd().slice(-1);
+  if (tail === '?' || tail === '!') return 580;
+  if (tail === '.') return 520;
+  if (tail === ';') return 300;
+  return 0;
+}
+
+function browserVoice() {
+  if (!speechAvailable()) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  let selected = 'system:auto';
+  try { selected = localStorage.getItem('agenda-p95.voice.id.v1') || selected; } catch { /* privado */ }
+  if (selected.startsWith('system:') && selected !== 'system:auto') {
+    const uri = selected.slice(7);
+    return voices.find((voice) => voice.voiceURI === uri || voice.name === uri) || null;
+  }
+  return voices.find((voice) => /^es[-_]CO/i.test(voice.lang))
+    || voices.find((voice) => /^es[-_]419/i.test(voice.lang))
+    || voices.find((voice) => /^es\b/i.test(voice.lang))
+    || null;
+}
+
+export function getVoicePreference() {
+  try { return localStorage.getItem('agenda-p95.voice.id.v1') || 'system:auto'; } catch { return 'system:auto'; }
+}
+
+export function setVoicePreference(id) {
+  const value = String(id || 'system:auto');
+  try { localStorage.setItem('agenda-p95.voice.id.v1', value); } catch { /* privado */ }
+}
+
+function speakBrowser(text, { onEnd } = {}) {
+  if (!speechAvailable()) { onEnd?.(false); return; }
+  const chunks = splitSpeech(text);
+  if (!chunks.length) { onEnd?.(false); return; }
+  window.speechSynthesis.cancel();
+  const voice = browserVoice();
+  let index = 0;
+  const next = () => {
+    if (index >= chunks.length) { onEnd?.(true); return; }
+    const chunk = chunks[index++];
+    const utterance = new SpeechSynthesisUtterance(chunk);
     utterance.lang = 'es-CO';
     utterance.rate = 1.02;
     utterance.pitch = 1;
+    if (voice) utterance.voice = voice;
+    utterance.onend = () => {
+      const pause = pauseFor(chunk);
+      if (pause > 0) setTimeout(next, pause);
+      else next();
+    };
+    utterance.onerror = () => onEnd?.(false);
     window.speechSynthesis.speak(utterance);
-  } catch { /* sin voces instaladas */ }
+  };
+  next();
+}
+
+async function speakCloud(text, voiceId) {
+  const response = await api.post('/api/voices/tts', { text, voiceId }, { timeoutMs: 60000 });
+  if (!response?.audio) throw new Error('Sin audio');
+  const audio = new Audio(`data:${response.mime || 'audio/mpeg'};base64,${response.audio}`);
+  activeAudio = audio;
+  return await new Promise((resolve, reject) => {
+    audio.onended = () => { if (activeAudio === audio) activeAudio = null; resolve(true); };
+    audio.onerror = () => { if (activeAudio === audio) activeAudio = null; reject(new Error('No se pudo reproducir')); };
+    audio.play().catch(reject);
+  });
+}
+
+export function speak(text) {
+  if (!state.voice.speak) return;
+  const clean = cleanForSpeech(text);
+  if (!clean) return;
+  const selected = getVoicePreference();
+  if (selected.startsWith('el:')) {
+    speakCloud(clean, selected).catch(() => speakBrowser(clean));
+    return;
+  }
+  speakBrowser(clean);
 }
 
 export function stopSpeaking() {
   try { window.speechSynthesis?.cancel(); } catch { /* ignorado */ }
+  try { if (activeAudio) { activeAudio.pause(); activeAudio = null; } } catch { /* ignorado */ }
+}
+
+/**
+ * Variante que espera al final de la locución. La conversación fluida la usa
+ * para no reactivar el micrófono mientras Jarvis está hablando.
+ * `force` permite hablar en el modo Conversar aunque el toggle global esté
+ * apagado; el botón Silenciar de la conversación sigue teniendo prioridad.
+ */
+export function speakAsync(text, { force = false, timeoutMs = 15000 } = {}) {
+  if (!force && !state.voice.speak) return Promise.resolve(false);
+  const clean = cleanForSpeech(text);
+  if (!clean) return Promise.resolve(false);
+  const selected = getVoicePreference();
+  if (selected.startsWith('el:')) {
+    return Promise.race([
+      speakCloud(clean, selected).then(() => true).catch(() => false),
+      new Promise((resolve) => setTimeout(() => resolve(false), Math.max(5000, timeoutMs)))
+    ]).then((ok) => ok || (speechAvailable() ? speakBrowserAsync(clean, timeoutMs) : false));
+  }
+  if (!speechAvailable()) return Promise.resolve(false);
+  return speakBrowserAsync(clean, timeoutMs);
+}
+
+function speakBrowserAsync(clean, timeoutMs = 15000) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(false), Math.max(2000, timeoutMs));
+    try {
+      speakBrowser(clean, { onEnd: finish });
+    } catch {
+      finish(false);
+    }
+  });
 }
 
 export function voiceSupported() {

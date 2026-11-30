@@ -1,6 +1,6 @@
 # Oficina — aprobación N0-N3, ledger y organigrama
 
-La **Oficina** es el corazón de gobierno de Agenda Copilot P95: recibe
+La **Oficina** es el corazón de gobierno de NOVAGENDA: recibe
 propuestas de los agentes, calcula su riesgo, decide si pueden salir solas o
 necesitan al jefe, firma la aprobación, ejecuta una sola vez y deja todo en un
 ledger auditable.

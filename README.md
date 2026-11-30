@@ -1,4 +1,4 @@
-# Agenda Copilot P95
+# NOVAGENDA
 
 App web/PWA de agenda inteligente basada en el modelo **Agenda P95 2026** (índice de 7 componentes,
 score de prioridad, rutinas con excepciones, métricas diarias, OKR, Google Calendar/Gmail, canales
@@ -60,12 +60,11 @@ node start.mjs            # elige puerto libre (3000 o siguiente) y abre el nave
 ## Calidad y verificación
 
 ```bash
-npm run check        # node --check de todo el código (210 archivos)
-npm test             # 73 tests node --test + set dorado 60/60 + autocheques (agenda 35, canales 211,
-                     # LLM 32, viajes 35, documentos 31, oficina 53, avisos 18, hilos, MCP, research,
-                     # lingo 21, acl 37, features 11) + guardia del dato
+npm run check        # node --check de todo el código (433 archivos)
+npm test             # suite completa node --test (incluye voz, multiagente, memoria y REA),
+                     # set dorado + autocheques + guardia del dato
 node scripts/golden.mjs          # solo el set dorado: 60 casos, resumen por categoría y exit code
-npm run smoke        # 17 flujos críticos contra el servidor real en puerto y DATA_DIR temporales
+npm run smoke        # 19 flujos críticos contra el servidor real en puerto y DATA_DIR temporales
 node scripts/check-secrets.mjs   # escaneo de secretos (también en CI)
 node scripts/theme-check.mjs --base=<url> --cdp=<chrome-cdp>   # tema claro/oscuro y contraste AA
 ```
@@ -119,12 +118,13 @@ lib/thread/**, lib/research/**, lib/mcp/**  hilos, investigación y utilidades M
 lib/features/**         Wave 0: catálogo de flags, shadow, pausas y kill switch
 lib/lingo/**            léxico único: términos, variantes, promoción y hotwords
 lib/acl/**              etiquetas público/interno/reservado, matriz y guardOutbound
-lib/routes/**           API auto-descubierta (19 módulos, 236 rutas)
+lib/routes/**           API auto-descubierta (48 módulos, 416 rutas)
 lib/store.mjs           persistencia atómica, backups, journal, migraciones
-public/**               PWA (onboarding, agenda, rutinas, asistente, oficina, docs, estilo, avisos) + tema claro
+public/**               PWA (onboarding, agenda, rutinas, asistente, oficina, docs, estilo, avisos, voz) + tema claro
 tests/**, scripts/**    suite node --test, set dorado, smoke, tema y utilidades de operación
 docs/                   CONTRATO_API, CANALES, LLM, WORKFLOWS, OFFICE, DOCUMENTOS, VIAJES, AVISOS, ESTILO,
-                        FEATURES, LINGO, ACL, CONTRATOS_CONGELADOS, ESQUEMA, MAPA_CAPACIDADES…
+                        FEATURES, LINGO, ACL, CONTRATOS_CONGELADOS, ESQUEMA, MAPA_CAPACIDADES,
+                        AGENTE_LENGUAJE_NATURAL, REA_AGENDA, MULTI_AGENT, VOZ_TIEMPO_REAL…
 ```
 
 ## Docker
@@ -149,6 +149,9 @@ bind es `0.0.0.0`, por lo que la sesión es obligatoria. Detalle en `RUNBOOK.md`
 - `docs/CONTRATOS_CONGELADOS.md` — firmas que no se tocan y reglas de cambio aditivo.
 - `docs/ESQUEMA.md` — esquema visual (Mermaid) de la oficina, ciclo de una petición, roles y módulos.
 - `docs/MAPA_CAPACIDADES.md` — capacidades estilo Lark con estado honesto (existe / parcial / falta) y ola.
+- `docs/AGENTE_LENGUAJE_NATURAL.md` — rangos, correcciones durante confirmaciones y guardarraíles del agente.
+- `docs/REA_AGENDA.md`, `docs/MULTI_AGENT.md` — ciclo REA y equipo multiagente nativo.
+- `docs/VOZ_TIEMPO_REAL.md` — carril de voz, barge-in, métricas y límites medidos.
 - `lib/agenda/README.md` — modelo P95 y pruebas del motor.
 
 ## Tema de la interfaz

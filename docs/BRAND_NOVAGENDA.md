@@ -3,7 +3,7 @@
 ## Nombre
 
 - Producto: **NOVAGENDA**
-- Antes: Agenda Copilot P95
+- Antes: NOVAGENDA
 - Lema: **Tu nueva forma de organizarte**
 - El “Índice P95” puede conservarse como nombre del método de medición;
   no debe usarse como nombre visible del producto.

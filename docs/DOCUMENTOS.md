@@ -1,6 +1,6 @@
 # DOCUMENTOS — DOCX, XLSX y PPTX reales sin dependencias
 
-Agenda Copilot P95 genera archivos **reales** de Word, Excel y PowerPoint
+NOVAGENDA genera archivos **reales** de Word, Excel y PowerPoint
 (`.docx`, `.xlsx`, `.pptx`) escritos a mano en OOXML y empaquetados con un
 escritor ZIP propio. **No hay ninguna dependencia npm nueva**: solo
 `node:zlib`, `node:crypto`, `node:fs`, `node:http` y `fetch` global de Node 24.
@@ -409,7 +409,7 @@ Campos opcionales del acta: `topic`, `reference`, `time` (`HH:MM`), `location`,
 ```jsonc
 {
   "type": "pptx",
-  "title": "Agenda Copilot P95 — Revisión de producto",
+  "title": "NOVAGENDA — Revisión de producto",
   "subtitle": "Comité de producto · 28 de octubre de 2026",
   "date": "2026-10-28",
   "slides": [

@@ -430,18 +430,18 @@
 
 
 
-/* Main ancho de referencia: 1650 px, padding 28/42, centrado */
+/* Mismas dimensiones que el tema oscuro: el claro no cambia el layout. */
 :root[data-theme="light"] .shell{
   width:100%;
   max-width:1650px;
   margin:0 auto;
-  padding:28px 42px calc(118px + env(safe-area-inset-bottom));
+  padding:18px 18px calc(112px + env(safe-area-inset-bottom));
 }
 @media (max-width:900px){
   :root[data-theme="light"] .shell{padding:18px 18px calc(112px + env(safe-area-inset-bottom))}
 }
 @media (max-width:760px){
-  :root[data-theme="light"] .shell{padding:14px 12px calc(112px + env(safe-area-inset-bottom))}
+  :root[data-theme="light"] .shell{padding:calc(14px + env(safe-area-inset-top)) 12px calc(112px + env(safe-area-inset-bottom))}
 }
 
 /* Botón de voz en verde (no azul heredado del tema oscuro) */
@@ -475,6 +475,61 @@
   border:1px solid var(--line);
   box-shadow:var(--shadow);
   backdrop-filter:blur(16px);
+}
+
+/* Identidad NOVAGENDA en claro: placa de vidrio clara, sin badge azul oscuro
+   alrededor del lockup; el mark cambia a su variante de fondo claro. */
+:root[data-theme="light"] .brand-head{
+  background:rgba(255,255,255,.78);
+  padding:1px 5px 1px 1px;
+  border-radius:12px;
+  border:0;
+  box-shadow:0 6px 20px rgba(17,56,110,.10),inset 0 1px 0 rgba(255,255,255,.9);
+}
+:root[data-theme="light"] .brand-mark{
+  background:transparent;
+  box-shadow:none;
+}
+:root[data-theme="light"] .brand-mark-dark{display:none}
+:root[data-theme="light"] .brand-mark-light{display:block}
+:root[data-theme="light"] .brand-mark img{filter:none}
+:root[data-theme="light"] .brand-wordmark{
+  color:#0B3F8F;
+  text-shadow:none;
+}
+:root[data-theme="light"] .brand-wordmark span{color:#1F6FF3}
+:root[data-theme="light"] .drawer-head .brand-lockup{
+  background:linear-gradient(135deg,#04101F 0%,#0A2A4D 100%);
+  padding:3px 9px 3px 3px;
+  border:1px solid rgba(66,217,255,.22);
+  box-shadow:0 6px 18px rgba(4,16,31,.16);
+}
+:root[data-theme="light"] .brand-logo{height:30px}
+:root[data-theme="light"] .drawer-head .brand-lockup img{height:32px}
+:root[data-theme="light"] .auth-logo{
+  background:#04101F;
+  padding:6px 12px;
+  border-radius:14px;
+  box-sizing:content-box;
+}
+:root[data-theme="light"] #view-home::before{
+  background:radial-gradient(ellipse at 50% -8%,rgba(66,217,255,.2),rgba(31,111,243,.07) 48%,transparent 74%);
+  opacity:1;
+  height:430px;
+  animation:ngWavesLight 24s ease-in-out infinite alternate;
+}
+@keyframes ngWavesLight{
+  from{opacity:.72}
+  to{opacity:1}
+}
+@media (prefers-reduced-motion: reduce){
+  :root[data-theme="light"] #view-home::before{animation:none}
+}
+:root[data-theme="light"] .icon-btn:hover,
+:root[data-theme="light"] .icon-btn:focus-visible,
+:root[data-theme="light"] .drawer-nav button:hover,
+:root[data-theme="light"] .bottom-nav button:hover{
+  box-shadow:0 0 0 1px rgba(66,217,255,.55),0 0 18px rgba(31,111,243,.18);
 }
 
 

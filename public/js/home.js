@@ -13,6 +13,13 @@ import {
 
 let initialized = false;
 
+/** Normaliza marcas antiguas que llegan en datos ya existentes (solo presentación). */
+function brandText(value) {
+  return String(value ?? '')
+    .replace(/Agenda Copilot(?: P95)?/gi, 'NOVAGENDA')
+    .replace(/Agenda P95/gi, 'NOVAGENDA');
+}
+
 function greeting() {
   const hour = new Date().getHours();
   const base = hour < 12 ? 'Buenos días' : hour < 18 ? 'Buenas tardes' : 'Buenas noches';
@@ -105,7 +112,7 @@ function activityList() {
   if (!state.activity.length) return '<p class="muted small">Sin actividad reciente.</p>';
   return state.activity.slice(0, 5).map((entry) => `<div class="activity-item">
     <span class="mini-icon" aria-hidden="true">${entry.type === 'email' ? '✉' : entry.type === 'calendar' ? '▦' : '✦'}</span>
-    <div><b>${esc(entry.text)}</b><small>${esc(entry.at ? fmtDateTime(entry.at) : '')}</small></div>
+    <div><b>${esc(brandText(entry.text))}</b><small>${esc(entry.at ? fmtDateTime(entry.at) : '')}</small></div>
   </div>`).join('');
 }
 

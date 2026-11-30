@@ -21,6 +21,6 @@
   root.dataset.themeChoice = choice;
   if (theme === 'light') root.style.colorScheme = 'light';
   var meta = document.getElementById('metaThemeColor');
-  if (meta) meta.setAttribute('content', theme === 'light' ? '#FFFFFF' : '#03265d');
+  if (meta) meta.setAttribute('content', theme === 'light' ? '#FFFFFF' : '#04101F');
 })();
 

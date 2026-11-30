@@ -168,7 +168,7 @@ async function handle(message) {
       protocolVersion: params?.protocolVersion || '2024-11-05',
       capabilities: { tools: { listChanged: false } },
       serverInfo: { name: 'mock-mcp-server', version: VERSION },
-      instructions: 'Servidor de prueba de Agenda Copilot; sandbox=' + SANDBOX
+      instructions: 'Servidor de prueba de NOVAGENDA; sandbox=' + SANDBOX
     });
     return;
   }

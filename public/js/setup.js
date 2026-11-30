@@ -1,6 +1,6 @@
 /**
  * Puesta en marcha asistida. La configuración técnica vive en presets;
- * el usuario solo escribe credenciales. Camila explica y ordena los pasos.
+ * el usuario solo escribe credenciales. Jarvis explica y ordena los pasos.
  */
 import { api, formatError } from './api.js';
 import { $, esc, setBusy, toast } from './core.js';
@@ -289,7 +289,7 @@ function renderChatIntro() {
   const pending = overview.next
     ? `Nos falta **${overview.next.title}** y alguna cosa más. Empezaría por ahí; dime si quieres que te explique qué poner.`
     : 'Ya tienes lo esencial. Puedo revisar detalles o preparar una prueba real contigo delante.';
-  addBotMessage(`Hola, soy Camila. ${pending}`);
+  addBotMessage(`Hola, soy Jarvis. ${pending}`);
 }
 
 function addUserMessage(text) {
@@ -302,7 +302,7 @@ function addUserMessage(text) {
 function addBotMessage(text, source = '') {
   const chat = $('#setupChat');
   if (!chat) return;
-  chat.insertAdjacentHTML('beforeend', `<div class="setup-msg bot"><b>Camila</b><div class="chat-md">${renderMessage(text)}</div></div>`);
+  chat.insertAdjacentHTML('beforeend', `<div class="setup-msg bot"><b>Jarvis</b><div class="chat-md">${renderMessage(text)}</div></div>`);
   chat.scrollTop = chat.scrollHeight;
 }
 
@@ -311,7 +311,7 @@ function addTyping() {
   if (!chat) return null;
   const node = document.createElement('div');
   node.className = 'setup-msg bot setup-typing';
-  node.innerHTML = '<b>Camila</b><p><i></i><i></i><i></i></p>';
+  node.innerHTML = '<b>Jarvis</b><p><i></i><i></i><i></i></p>';
   chat.appendChild(node);
   chat.scrollTop = chat.scrollHeight;
   return node;
@@ -464,7 +464,7 @@ async function saveTelegram(button) {
     if (chatId) await saveSecret('channels.telegram.defaultChatId', chatId);
     await saveSecret('channels.telegram.enabled', 'true');
     setResult('telegram', 'Token guardado. Enviando mensaje de prueba…', 'info');
-    await api.post('/api/telegram/test', { chatId, text: 'Prueba de la oficina · Camila ya está contigo.' }, { timeoutMs: 30000 });
+    await api.post('/api/telegram/test', { chatId, text: 'Prueba de la oficina · Jarvis ya está contigo.' }, { timeoutMs: 30000 });
     await finishStep('telegram', '✓ Telegram conectado y mensaje de prueba aceptado.', 'ok', 'Telegram conectado');
   } catch (error) {
     await saveSecret('channels.telegram.enabled', 'false').catch(() => {});
@@ -486,7 +486,7 @@ async function saveWhatsApp(button) {
     await saveSecret('channels.whatsapp.defaultTo', to);
     await saveSecret('channels.whatsapp.enabled', 'true');
     setResult('whatsapp', 'Credenciales guardadas. Enviando mensaje de prueba…', 'info');
-    await api.post('/api/whatsapp/test', { to, text: 'Prueba de la oficina · Camila ya está contigo.' }, { timeoutMs: 30000 });
+    await api.post('/api/whatsapp/test', { to, text: 'Prueba de la oficina · Jarvis ya está contigo.' }, { timeoutMs: 30000 });
     await finishStep('whatsapp', '✓ WhatsApp oficial conectado y prueba aceptada.', 'ok', 'WhatsApp conectado');
   } catch (error) {
     await saveSecret('channels.whatsapp.enabled', 'false').catch(() => {});
@@ -629,7 +629,7 @@ async function loadOverview() {
     renderSteps();
     renderChatIntro();
     const feedback = $('#setupFeedback');
-    if (feedback) feedback.textContent = overview.next ? `Camila sugiere: ${overview.next.action}.` : 'Todo listo para trabajar.';
+    if (feedback) feedback.textContent = overview.next ? `Jarvis sugiere: ${overview.next.action}.` : 'Todo listo para trabajar.';
   } catch (error) {
     const box = $('#setupSteps');
     if (box) box.innerHTML = `<div class="alert warn">No pude leer el estado de las conexiones: ${esc(formatError(error))}. <button type="button" class="ghost small" data-setup-retry>Reintentar</button></div>`;

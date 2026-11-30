@@ -1,6 +1,6 @@
 # Motor de workflows, señales y automatizaciones (t8)
 
-> Esta es la guía del motor que ejecuta **todo lo programado** en Agenda Copilot
+> Esta es la guía del motor que ejecuta **todo lo programado** en NOVAGENDA
 > P95: briefings, chequeos, cierres, reportes, recordatorios, reconciliación con
 > Google, resumen nocturno, resumen horario de cambios y señales proactivas.
 > Todo funciona sin LLM (con textos deterministas) y se enriquece con el router
@@ -142,7 +142,7 @@ Cada ejecución guarda:
   "tokens": { "promptTokens": 0, "completionTokens": 0, "totalTokens": 0 },
   "delivery": [],
   "error": null,
-  "textPreview": "📌 AGENDA COPILOT — …"
+  "textPreview": "📌 NOVAGENDA — …"
 }
 ```
 
@@ -236,10 +236,10 @@ Además, el scheduler ejecuta un job interno **`system:materialize`** a las
   "active": true,
   "trigger": { "type": "daily", "at": "06:30", "catchUpMaxMin": 720 },
   "conditions": { "skipWeekend": false, "skipHolidays": false, "notifyWhenEmpty": true },
-  "actions": [{ "type": "notify", "template": "brief", "subject": "Brief diario Agenda Copilot" }],
+  "actions": [{ "type": "notify", "template": "brief", "subject": "Brief diario NOVAGENDA" }],
   "llm": { "enabled": true, "profile": "brief", "deadlineMs": 25000 },
   "channels": [],
-  "subject": "Brief diario Agenda Copilot",
+  "subject": "Brief diario NOVAGENDA",
   "compatKey": "brief",
   "createdAt": "…",
   "updatedAt": "…"

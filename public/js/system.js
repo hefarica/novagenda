@@ -1,5 +1,5 @@
 /**
- * Sistema P95: índice de 7 componentes con pesos y metas editables, métricas
+ * Sistema NOVAGENDA: índice de 7 componentes con pesos y metas editables, métricas
  * diarias del modelo Excel, reportes, inbox universal y OKR.
  */
 import { api } from './api.js';
@@ -342,7 +342,7 @@ export function initSystem() {
     await loadMetrics();
     setBusy(event.currentTarget, false);
     renderSystem();
-    toast('Sistema P95 actualizado');
+    toast('Sistema NOVAGENDA actualizado');
   });
   document.addEventListener('click', async (event) => {
     const retry = event.target.closest('[data-system-retry]');

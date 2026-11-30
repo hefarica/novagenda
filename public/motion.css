@@ -1,5 +1,5 @@
 /* =========================================================================
-   Movimiento ligero, panel de Camila y fondo 3D.
+   Movimiento ligero, panel de Jarvis y fondo 3D.
    Todo se apoya en los tokens del tema; no introduce colores nuevos.
    ========================================================================= */
 
@@ -69,7 +69,7 @@
   background: rgba(255, 255, 255, .64);
 }
 
-/* ---------- Panel de Camila en Inicio ---------- */
+/* ---------- Panel de Jarvis en Inicio ---------- */
 .home-agent {
   position: relative;
   display: flex;

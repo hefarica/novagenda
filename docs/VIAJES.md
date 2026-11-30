@@ -1,6 +1,6 @@
 # Agenda física: lugares, viajes, Meet y tareas (t15)
 
-Este módulo añade geografía y tiempo de viaje a Agenda Copilot P95. Todo
+Este módulo añade geografía y tiempo de viaje a NOVAGENDA. Todo
 funciona **offline** y sin dependencias npm; Google Distance Matrix es opcional.
 
 - Código: `lib/travel/**`
