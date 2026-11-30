@@ -8,6 +8,29 @@ Se conserva `llmComplete`, su proveedor, modelo, configuración, presupuestos y 
 
 El protocolo interno es JSON con tres decisiones: `call`, `ask` y `answer`. Es compatible con el cliente textual actual; no introduce llamadas a herramientas nativas específicas de un proveedor. `call` solo admite el catálogo registrado y argumentos saneados. La aplicación ejecuta las acciones; una respuesta textual del modelo no produce una escritura.
 
+## Estado de publicación y artefactos
+
+Esta entrega se publica como rama y revisión. Publicarla **no** activa la feature en la instalación operativa.
+
+- Rama: `fix/telegram-llm-dialogue`, con los dos commits de runtime sobre `main` `ec293fbdd2e44dd581b032aded8542d89a86b24c`: `1a1192b` («Add bounded conversational LLM runtime for Telegram») y `cd18d05` («Preserve current agents, validate runtime controls and isolate test fixtures»). La publicación añade un commit de documentación que solo toca este fichero.
+- `main` no se modifica desde esta entrega y la rama publicada no se reescribe (`force-push` prohibido).
+- Diff de la entrega `ec293fb..cd18d05`: 26 archivos, +2518/−92; árbol resultante `56568d1dd0ca41605dcd81f7ba81abe3d6aa9a92`.
+- Pull request: [#1](https://github.com/hefarica/novagenda/pull/1), base `main`, cabeza `fix/telegram-llm-dialogue`.
+- Artefactos de la entrega (ZIP `NOVAGENDA_Telegram_LLM_Implementacion.zip`, SHA-256 `6a82b9c1f78cbb6d0b985310c28f45edbc2fd37e140dafa5a0168e361f34175b`): `novagenda_telegram_llm.bundle`, `novagenda_telegram_llm.patch`, `SHA256SUMS.txt`, `PR_DESCRIPCION.txt`, `GUIA_ACTIVACION.md`, `GUIA_TECNICA.txt` y `RESULTADOS_PRUEBAS.txt`. Los siete ficheros del `SHA256SUMS.txt` coinciden.
+
+Si el remoto rechazara una publicación futura (por ejemplo `403`), los artefactos anteriores son la vía de entrega: no haga `force-push`, no escriba en `main` y documente el código exacto del rechazo. Para reproducir la entrega sin la rama publicada:
+
+```bash
+git bundle verify novagenda_telegram_llm.bundle
+git fetch novagenda_telegram_llm.bundle refs/heads/fix/telegram-llm-dialogue:refs/heads/fix/telegram-llm-dialogue
+
+# alternativa: aplicar el parche sobre la base declarada
+git checkout -b fix/telegram-llm-dialogue ec293fb
+git apply novagenda_telegram_llm.patch
+```
+
+El bundle y el parche producen el mismo árbol (`56568d1d…`): los 26 archivos del parche aplican sobre `ec293fb` sin rechazos.
+
 ## Ejemplos de conversación
 
 | Mensaje | Comportamiento esperado |
@@ -23,6 +46,8 @@ El protocolo interno es JSON con tres decisiones: `call`, `ask` y `answer`. Es c
 ## Activación
 
 La feature se entrega con **`defaultMode: off`**, según `CONTRATOS_CONGELADOS.md`. El código debe estar instalado en el proceso que ya atiende NOVAGENDA y Telegram antes de activar el modo. No arranque un segundo consumidor del mismo bot.
+
+> **No active `on` en la instalación operativa mientras R1 siga abierto.** El runtime exige que las fechas y horas propuestas aparezcan en el mensaje del usuario o en una aclaración reciente, pero no exige evidencia de instrucción para mutaciones sin campos temporales (por ejemplo `crear_tarea` con solo `title`). En la revisión independiente, una observación de herramienta originó `crear_tarea`. Activarlo exige aceptar ese riesgo por escrito o corregirlo antes; ver «Hallazgos conocidos de la revisión independiente».
 
 En una instalación autenticada, use los endpoints existentes:
 
@@ -49,10 +74,10 @@ Reinicie ese mismo proceso para cargar un cambio de entorno. Use Integraciones �
 | Modo | Efecto |
 | --- | --- |
 | `off` | Conserva el flujo anterior de interpretación, incluyendo `multi_agent` si está activado. |
-| `shadow` | Conserva el flujo anterior y registra un diagnóstico de entrada sin ejecutar el runtime ni llamar a otro modelo. |
+| `shadow` | Conserva el flujo anterior y comprueba el contrato de entrada sin ejecutar el runtime ni llamar a otro modelo. No persiste el diagnóstico (ver R2). |
 | `on` | El runtime recibe el lenguaje libre antes de las respuestas por expresiones y antes de `TeamOrchestrator`. Las herramientas y confirmaciones conservan los servicios existentes. |
 
-El `shadow` de esta entrega es **solo diagnóstico de entrada**. No es una comparación semántica del LLM en producción: el cliente actual registra consumo en el store. Las comparaciones de comportamiento se ejecutan con un proveedor local simulado en las pruebas. Esto no sustituye la validación del proveedor real antes del despliegue operativo.
+El `shadow` de esta entrega **solo comprueba el contrato de entrada**: no ejecuta el runtime, no llama a otro modelo y no compara decisiones. Tampoco deja un diagnóstico consultable: `runShadow` apila en `shadowLog` únicamente cuando recibe una función `compare`, y este runtime no la pasa, de modo que `shadowLog()` queda vacío tras un turno en `shadow` (hallazgo R2). Las comparaciones de comportamiento se ejecutan con un proveedor local simulado en las pruebas. Esto no sustituye la validación del proveedor real antes del despliegue operativo.
 
 ## Confirmaciones, memoria y parada
 
@@ -74,6 +99,19 @@ El plazo absoluto comienza al recibir `handleAgentChat`, incluyendo espera en co
 - Los trabajos de fondo y agentes que ya existen en NOVAGENDA se conservan. Este parche no añade una cola duradera al flujo entrante de Telegram ni garantiza que un lote de miles de elementos se complete dentro de un turno.
 - No modifica el enrolamiento de Telegram, la separación de `from.id` y `chat.id` ni las listas de acceso. La configuración de acceso de la instalación sigue siendo aplicable.
 - Usa las notas de voz que la entrada actual ya transcribe. No añade extracción de imágenes/PDF de Telegram ni modifica el carril de voz en tiempo real.
+- El serializador de turnos, la interceptación de «PARA» y el plazo absoluto envuelven `handleAgentChat`, así que se aplican **también con la feature `off`**: el canal cambia de comportamiento aunque `agent_runtime` esté apagada. No hay watchdog de cola; un turno en cola puede vencer (`AGENT_DEADLINE`) antes de ejecutarse (hallazgo R4).
+- La verificación necesita el árbol completo: `.dockerignore` excluye `tests/` y varias sondas de `scripts/` importan `tests/helpers/env.mjs`, por lo que `npm test` no completa dentro de la imagen. Ejecute los gates en el checkout del host (hallazgo R3).
+
+## Hallazgos conocidos de la revisión independiente
+
+Ninguno bloquea publicar la rama ni abrir el pull request; todos condicionan la activación operativa.
+
+| ID | Severidad | Hallazgo | Efecto | Condición antes de `on` |
+| --- | --- | --- | --- | --- |
+| R1 | media | El runtime exige evidencia textual para fechas y horas, pero no para mutaciones sin campos temporales (`crear_tarea` con solo `title`, `cerrar_tarea`, …). `evidenceText` es opcional y las observaciones de herramienta no son evidencia de instrucción. En la revisión, una observación de herramienta originó `crear_tarea`. | El modelo puede proponer una mutación no pedida al hilo de una consulta. | No activar `agent_runtime=on` en operación hasta aceptar el riesgo por escrito o corregirlo (exigir evidencia de instrucción para toda acción mutadora). |
+| R2 | baja | `shadow` no registra `shadowLog`: `runShadow` solo apila la entrada cuando recibe `compare` y el runtime no lo pasa. | El diagnóstico anunciado no queda consultable; no afecta a `off`/`on`. | No usar `shadow` como evidencia de comportamiento. |
+| R3 | baja | `.dockerignore` excluye `tests/` y las sondas de `scripts/probe-*.mjs` y `scripts/verify-studio-sandbox.mjs` importan `tests/helpers/env.mjs`. | `npm test` no puede completar dentro de la imagen; los gates se ejecutan en el checkout del host. | Verificar en el host, no dentro del contenedor. |
+| R4 | media | El serializador de turnos, la interceptación de «PARA» y el plazo absoluto envuelven `handleAgentChat` y se aplican también con la feature `off`; no hay watchdog de cola. | Cambio de comportamiento del canal aun con la feature apagada; un turno en cola puede vencer antes de ejecutarse. | Aceptar el cambio de comportamiento del canal o aislarlo detrás del flag antes de operar. |
 
 ## Verificación
 
@@ -92,6 +130,19 @@ Antes de activar en la instancia operativa, siga el set dorado y la verificació
 
 ## Pausa y reversión
 
-Use `POST /api/features/agent_runtime/pause` para parar esta feature, o el mecanismo global existente. Para volver al flujo anterior, establezca `mode: "off"` y retire/cambie cualquier override `FEATURE_AGENT_RUNTIME=on` del entorno. `FEATURES_KILLSWITCH=all` tiene prioridad sobre ambos.
+### Pausa inmediata
 
-Apagar la feature no borra lo realizado ni el historial. Un pendiente del runtime queda conservado y se informa como pausado hasta reactivar o recibir «PARA». No restaure datos ni revierta operaciones externas sin revisar primero los efectos registrados.
+1. `POST /api/features/agent_runtime/pause` detiene esta feature sin reiniciar el proceso; el pendiente del runtime se conserva y se informa como pausado.
+2. El interruptor global existente y `FEATURES_KILLSWITCH=all` tienen prioridad sobre la pausa individual y sobre el modo guardado.
+3. Apagar mientras el modelo responde impide el siguiente paso; los efectos ya terminados no se revierten solos.
+
+### Reversión al flujo anterior
+
+1. Establezca `mode: "off"` por el endpoint autenticado de features (`POST /api/features/agent_runtime` con `{"mode":"off"}`) y confirme que `effectiveMode` es `off` y que no hay pausa ni kill switch activos.
+2. Retire cualquier `FEATURE_AGENT_RUNTIME=on` del entorno del proceso; el valor de entorno gana al modo guardado. Reinicie ese mismo proceso para recargar el entorno.
+3. Si hay que retirar el código, revierta el merge del pull request (o aplique `git revert` sobre los commits `1a1192b` y `cd18d05`) y abra una rama nueva. Revertir es una operación nueva: no reescriba ni fuerce la rama publicada.
+4. Verifique que `/api/features`, `/api/features/status` y el canal siguen respondiendo y que la entrada vuelve al intérprete anterior.
+
+Apagar la feature, revertir el merge o desinstalar el código **no** borra lo realizado ni el historial: un pendiente del runtime queda conservado y se informa como pausado hasta reactivar o recibir «PARA». No restaure `data/` ni revierta operaciones externas (envíos, eventos de calendario, jobs) sin revisar antes los efectos registrados y el ledger.
+
+Esta entrega se limita a la rama y al pull request: no activó `agent_runtime` en la instancia operativa, no modificó `data/` y no reescribió `main`.
