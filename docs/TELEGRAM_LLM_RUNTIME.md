@@ -117,7 +117,7 @@ R1 quedó corregido; R2–R4 condicionan la activación operativa.
 
 Las pruebas usan `DATA_DIR` temporal y un servidor HTTP LLM local. No necesitan claves reales ni envían mensajes por Telegram. Comprueban el enrutamiento, historial, protocolo, herramientas, confirmaciones, reanudación, cancelación, pausas y validación. Las respuestas del modelo en estas pruebas son simuladas: demuestran el cableado y los controles, no la calidad semántica de todos los proveedores en producción.
 
-Verificación de esta entrega sobre la base `ec293fbdd2e44dd581b032aded8542d89a86b24c`: sintaxis **441/441**, suite Node **243/243**, set dorado **60/60**, selfchecks incluidos en `npm test`, integridad del dato **PASS**, smoke **19/19** y escaneo de secretos **PASS**. Los 14 escenarios de integración del runtime están incluidos en la suite. Durante la verificación se corrigió el aislamiento de nueve pruebas heredadas y una fecha relativa de un fixture; no se desactivaron sus aserciones ni la guardia de integridad.
+Verificación de esta entrega sobre `main` (**7a19551** y fixes posteriores): sintaxis **441/441**, suite Node **246/246**, set dorado **60/60**, selfchecks incluidos en `npm test`, integridad del dato **PASS**, smoke **19/19** y escaneo de secretos **PASS**. Los **15** escenarios de integración del runtime están incluidos en la suite. Se corrigió el aislamiento de los entrypoints que bootstrappeaban `data/` en clon limpio; no se desactivaron aserciones ni la guardia.
 
 ```bash
 node --test tests/unit/agent-control.test.mjs tests/unit/agent-runtime.test.mjs tests/unit/agent-runtime-validation.test.mjs tests/integration/agent-runtime.test.mjs
