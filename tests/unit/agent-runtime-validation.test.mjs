@@ -139,10 +139,23 @@ test('una nueva solicitud no hereda fechas de la aclaración anterior', () => {
 });
 
 test('crear una tarea sin fecha es válido y no agrega vencimiento', () => {
-  const result = validateRuntimeDecision(call('crear_tarea', { title: 'Llamar a Ana' }), { text: 'Anota llamar a Ana' }, context);
+  const result = validateRuntimeDecision(call('crear_tarea', { title: 'Llamar a Ana' }, { evidenceText: 'Anota llamar a Ana' }), { text: 'Anota llamar a Ana' }, context);
   assert.equal(result.ok, true);
   assert.equal(result.intent.action, 'crear_tarea');
   assert.equal(result.intent.args.due, undefined);
+});
+
+test('una mutación sin cita textual del usuario se rechaza antes de escribir', () => {
+  const result = validateRuntimeDecision(call('crear_tarea', { title: 'Tarea inventada' }), { text: 'Revisa esta conversación' }, context);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, 'EVIDENCE_REQUIRED');
+});
+
+test('una fecha dentro de la semana anclada por «esta semana» es válida', () => {
+  const result = validateRuntimeDecision(call('listar_semana', { date: '2026-11-29' }), { text: '¿Qué tengo esta semana?' }, context);
+  assert.equal(result.ok, true);
+  assert.equal(result.intent.action, 'listar_semana');
+  assert.equal(result.intent.args.date, '2026-11-29');
 });
 
 test('herramientas no registradas y preguntar como call se rechazan antes de ejecutar', () => {
@@ -154,9 +167,9 @@ test('herramientas no registradas y preguntar como call se rechazan antes de eje
 });
 
 test('argumentos de privilegio y formatos inválidos son rechazados estrictamente', () => {
-  const privilege = validateRuntimeDecision(call('cerrar_tarea', { id: 'TK-0001', confirmed: true }), { text: 'Cierra TK-0001' }, context);
+  const privilege = validateRuntimeDecision(call('cerrar_tarea', { id: 'TK-0001', confirmed: true }, { evidenceText: 'Cierra TK-0001' }), { text: 'Cierra TK-0001' }, context);
   assert.equal(privilege.code, 'INVALID_TOOL_ARGUMENTS');
-  const invalid = validateRuntimeDecision(call('crear_tarea', { title: 'Llamar', priority: 'P999' }), { text: 'Anota llamar' }, context);
+  const invalid = validateRuntimeDecision(call('crear_tarea', { title: 'Llamar', priority: 'P999' }, { evidenceText: 'Anota llamar' }), { text: 'Anota llamar' }, context);
   assert.equal(invalid.code, 'INVALID_TOOL_ARGUMENTS');
 });
 
