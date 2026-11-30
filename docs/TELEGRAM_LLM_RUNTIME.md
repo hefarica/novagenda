@@ -128,6 +128,8 @@ node scripts/smoke.mjs
 
 Antes de activar en la instancia operativa, siga el set dorado y la verificación de ledger de `CONTRATOS_CONGELADOS.md`. Pruebe allí las frases del cuadro con el proveedor configurado.
 
+La CI de GitHub (`.github/workflows/ci.yml`) está en **rojo también en `main` `ec293fb`**, antes de esta entrega: en un clon sin `data/`, `tests/voice/session.test.mjs` importa la cadena de la aplicación y el store bootstrapea la semilla en `ROOT/data`, de modo que la guardia de integridad falla con «archivo nuevo inesperado en data/: agenda-data.json» (`Integridad del dato real: FAIL`). No es una regresión de esta rama: el mismo fallo aparece en la base limpia. Para verificar en un clon virgen, siembre `data/` o aísle los tests de voz con `DATA_DIR`, como se hizo en la verificación de esta entrega. Los gates de esta entrega se ejecutaron con `data/` sembrada y `DATA_DIR` temporal: sintaxis, suite, selfchecks, integridad, smoke y secretos en PASS.
+
 ## Pausa y reversión
 
 ### Pausa inmediata
