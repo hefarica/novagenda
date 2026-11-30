@@ -147,4 +147,12 @@ La CI de GitHub (`.github/workflows/ci.yml`) está en **rojo también en `main` 
 
 Apagar la feature, revertir el merge o desinstalar el código **no** borra lo realizado ni el historial: un pendiente del runtime queda conservado y se informa como pausado hasta reactivar o recibir «PARA». No restaure `data/` ni revierta operaciones externas (envíos, eventos de calendario, jobs) sin revisar antes los efectos registrados y el ledger.
 
-Esta entrega se limita a la rama y al pull request: no activó `agent_runtime` en la instancia operativa, no modificó `data/` y no reescribió `main`.
+## Estado de despliegue local (2026-11-30)
+
+- `main` contiene el PR #1 fusionado; CI de `main` en verde.
+- Instancia local `http://127.0.0.1:3000` reiniciada con el código integrado.
+- `agent_runtime` activo en la instancia local (`effectiveMode: on`); el valor por defecto en código sigue siendo `off`.
+- Telegram: canal listo y polling activo. La prueba de recepción real queda pendiente de un mensaje del Owner.
+- LLM: proveedor configurado disponible; no se cambiaron modelo, base URL ni claves.
+- Google Calendar/Gmail: **bloqueados por `GOOGLE_RECONNECT`**; el refresh token de `beticosa1@gmail.com` no es válido. El Owner debe autorizar de nuevo en `/api/auth/google/start?label=Google`; después ejecutar `/api/google/sync`.
+- No se enviaron correos ni mensajes externos de prueba; la validación de mutaciones fue con `dryRun` y datos temporales.
