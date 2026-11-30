@@ -1,7 +1,12 @@
 /* Prueba determinista de OKR (sin servidor). */
-import {
+import { rmSync } from 'node:fs';
+import { createTempDataDir } from '../tests/helpers/env.mjs';
+
+const tempDataDir = createTempDataDir('agenda-probe-okr-');
+process.once('exit', () => rmSync(tempDataDir, { recursive: true, force: true }));
+const {
   addKeyResult, createObjective, deleteObjective, listObjectives, okrStats, updateKeyResult, updateObjective
-} from '../lib/okr/store.mjs';
+} = await import('../lib/okr/store.mjs');
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push([name, ok]); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`); };

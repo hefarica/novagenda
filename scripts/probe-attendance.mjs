@@ -1,7 +1,12 @@
 /* Prueba determinista de Jornada. */
-import {
+import { rmSync } from 'node:fs';
+import { createTempDataDir } from '../tests/helpers/env.mjs';
+
+const tempDataDir = createTempDataDir('agenda-probe-attendance-');
+process.once('exit', () => rmSync(tempDataDir, { recursive: true, force: true }));
+const {
   addBreak, attendanceSummary, clockIn, clockOut, deleteShift, listShifts, updateShift
-} from '../lib/attendance/store.mjs';
+} = await import('../lib/attendance/store.mjs');
 
 const results = [];
 const check = (name, ok, detail = '') => { results.push([name, ok]); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  — ${detail}` : ''}`); };

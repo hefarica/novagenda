@@ -31,7 +31,8 @@ function check(name, condition, detail = '') {
 }
 
 const features = registry.listFeatures(store.get());
-check('catálogo con 14 features', features.length === 14, `count=${features.length}`);
+check('catálogo con 15 features', features.length === 15, `count=${features.length}`);
+check('runtime conversacional registrado y apagado por defecto', features.some((feature) => feature.id === 'agent_runtime' && feature.defaultMode === 'off' && feature.effectiveMode === 'off'));
 check('todas off por defecto', features.every((feature) => feature.mode === 'off' && feature.effectiveMode === 'off'), features.filter((feature) => feature.mode !== 'off').map((feature) => feature.id).join(','));
 
 await registry.setMode('lingo', 'shadow', { by: 'selfcheck' });
