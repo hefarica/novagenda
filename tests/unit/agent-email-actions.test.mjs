@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTION_CATALOG, ACTION_ALIASES, validateIntent } from '../../lib/agent/schema.mjs';
+import { createTempDataDir } from '../helpers/env.mjs';
+
+createTempDataDir('agenda-email-actions-');
+const { ACTION_CATALOG, ACTION_ALIASES, validateIntent } = await import('../../lib/agent/schema.mjs');
 
 test('acciones de correo: borrador y respuesta están registradas', () => {
   assert.ok(ACTION_CATALOG.redactar_correo);
