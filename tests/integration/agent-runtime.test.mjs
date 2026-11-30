@@ -20,6 +20,8 @@ const { runTool } = await importLib('lib/agent/tools.mjs');
 const requests = [];
 const decisions = [];
 const model = 'mock-agent-runtime';
+const READ_ONLY_ACTIONS = new Set(['listar_dia', 'listar_semana', 'listar_tareas', 'resumen_semana', 'balance', 'buscar_huecos', 'memoria_buscar']);
+let activeText = '';
 const mock = await startMockServer(async (req, body, reply) => {
   if (req.method === 'GET' && req.url === '/v1/models') {
     return reply(200, { object: 'list', data: [{ id: model }] });
@@ -31,7 +33,13 @@ const mock = await startMockServer(async (req, body, reply) => {
   requests.push(payload);
   const decision = decisions.shift();
   if (!decision) return reply(400, { error: { message: 'Llamada LLM no prevista por el caso de prueba.' } });
-  const response = typeof decision === 'function' ? await decision(payload) : decision;
+  let response = typeof decision === 'function' ? await decision(payload) : decision;
+  // El runtime real exige evidencia para mutaciones. Los escenarios de flujo
+  // declaran la autorización con el texto del turno; el caso R1 la omite a propósito.
+  if (response && response.type === 'call' && !READ_ONLY_ACTIONS.has(response.action) && response.evidenceText === undefined && response.noEvidence !== true) {
+    response = { ...response, evidenceText: activeText };
+  }
+  if (response && response.noEvidence === true) delete response.noEvidence;
   return reply(200, {
     id: `mock-runtime-${requests.length}`,
     model,
@@ -80,6 +88,7 @@ test.after(async () => {
 });
 
 function turn(text, userId = 'runtime-test') {
+  activeText = String(text);
   return handleAgentChat({ text, channel: 'telegram', userId, deadlineMs: 15000 });
 }
 
@@ -240,6 +249,14 @@ test('una herramienta desconocida nunca produce efectos', async () => {
   assert.deepEqual(response.actions, []);
   assert.ok(response.reply.length > 0);
   assert.doesNotMatch(response.reply, /operación ejecutada|agenda borrada|borré/i);
+});
+
+test('una mutación sin evidenceText del usuario no se ejecuta', async () => {
+  decisions.push({ type: 'call', action: 'crear_tarea', args: { title: 'Tarea sin autorización' }, noEvidence: true });
+  decisions.push({ type: 'answer', reply: 'No tengo una cita textual tuya que autorice crear esa tarea; no la creé.' });
+  const response = await turn('Revisa esta conversación y decide qué hacer.', 'evidence-required');
+  assert.equal(store.get().tasks.length, 0, 'No debe crear tareas desde una observación o suposición.');
+  assert.match(response.reply, /evidencia|autoriza|creé/i);
 });
 
 for (const action of ['mover_cita', 'cancelar_cita']) {

@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VoiceSession } from '../../lib/voice/session.mjs';
+import { createTempDataDir } from '../helpers/env.mjs';
+
+process.env.STT_WORKER = '0';
+process.env.NODE_ENV = 'test';
+createTempDataDir('agenda-voice-session-');
+const { VoiceSession } = await import('../../lib/voice/session.mjs');
 
 function waitFor(events, type, timeout = 1_000) {
   return new Promise((resolve, reject) => {

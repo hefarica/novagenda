@@ -47,7 +47,7 @@ El bundle y el parche producen el mismo árbol (`56568d1d…`): los 26 archivos 
 
 La feature se entrega con **`defaultMode: off`**, según `CONTRATOS_CONGELADOS.md`. El código debe estar instalado en el proceso que ya atiende NOVAGENDA y Telegram antes de activar el modo. No arranque un segundo consumidor del mismo bot.
 
-> **No active `on` en la instalación operativa mientras R1 siga abierto.** El runtime exige que las fechas y horas propuestas aparezcan en el mensaje del usuario o en una aclaración reciente, pero no exige evidencia de instrucción para mutaciones sin campos temporales (por ejemplo `crear_tarea` con solo `title`). En la revisión independiente, una observación de herramienta originó `crear_tarea`. Activarlo exige aceptar ese riesgo por escrito o corregirlo antes; ver «Hallazgos conocidos de la revisión independiente».
+> **R1 corregido:** toda acción que escribe exige `evidenceText` con un fragmento literal del mensaje del usuario. Las observaciones de herramientas, resultados anteriores y suposiciones del modelo no son evidencia. Si no hay cita textual, el runtime pide aclaración y no ejecuta. Aun así, valide con su proveedor real antes de operar.
 
 En una instalación autenticada, use los endpoints existentes:
 
@@ -104,11 +104,11 @@ El plazo absoluto comienza al recibir `handleAgentChat`, incluyendo espera en co
 
 ## Hallazgos conocidos de la revisión independiente
 
-Ninguno bloquea publicar la rama ni abrir el pull request; todos condicionan la activación operativa.
+R1 quedó corregido; R2–R4 condicionan la activación operativa.
 
 | ID | Severidad | Hallazgo | Efecto | Condición antes de `on` |
 | --- | --- | --- | --- | --- |
-| R1 | media | El runtime exige evidencia textual para fechas y horas, pero no para mutaciones sin campos temporales (`crear_tarea` con solo `title`, `cerrar_tarea`, …). `evidenceText` es opcional y las observaciones de herramienta no son evidencia de instrucción. En la revisión, una observación de herramienta originó `crear_tarea`. | El modelo puede proponer una mutación no pedida al hilo de una consulta. | No activar `agent_runtime=on` en operación hasta aceptar el riesgo por escrito o corregirlo (exigir evidencia de instrucción para toda acción mutadora). |
+| R1 | resuelto | El runtime exige ahora `evidenceText` literal del usuario para toda acción mutadora; las observaciones, resultados y suposiciones no son evidencia. La mutación sin cita se rechaza antes de llegar al escritor. | El modelo no puede crear una tarea desde una observación de herramienta. | Validar con el proveedor real y conservar los tests de evidencia. |
 | R2 | baja | `shadow` no registra `shadowLog`: `runShadow` solo apila la entrada cuando recibe `compare` y el runtime no lo pasa. | El diagnóstico anunciado no queda consultable; no afecta a `off`/`on`. | No usar `shadow` como evidencia de comportamiento. |
 | R3 | baja | `.dockerignore` excluye `tests/` y las sondas de `scripts/probe-*.mjs` y `scripts/verify-studio-sandbox.mjs` importan `tests/helpers/env.mjs`. | `npm test` no puede completar dentro de la imagen; los gates se ejecutan en el checkout del host. | Verificar en el host, no dentro del contenedor. |
 | R4 | media | El serializador de turnos, la interceptación de «PARA» y el plazo absoluto envuelven `handleAgentChat` y se aplican también con la feature `off`; no hay watchdog de cola. | Cambio de comportamiento del canal aun con la feature apagada; un turno en cola puede vencer antes de ejecutarse. | Aceptar el cambio de comportamiento del canal o aislarlo detrás del flag antes de operar. |
